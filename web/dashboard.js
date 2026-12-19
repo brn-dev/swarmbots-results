@@ -44,25 +44,36 @@ function renderHistory() {
   $("reviewed").textContent = "Reviewed " + utcDate.format(new Date(reviewed_on));
 }
 
-function updateStudy() {
-  study = studies.find(item => "#" + item.key === location.hash) ?? studies[0];
-  row = study.rows.at(study.key === "mini" ? -1 : 0);
-  task = Object.keys(study.tasks)[0];
-  document.title = study.title + " · SwarmBots";
-  $("title").textContent = study.title;
-  $("subtitle").textContent = study.description;
+function showPage() {
+  const timeline = location.hash === "#timeline";
+  const selected = studies.find(item => "#" + item.key === location.hash) ?? studies[0];
+  const active = timeline ? "#timeline" : "#" + selected.key;
   const nav = $("studies");
   if (!nav.children.length) {
     nav.innerHTML = studies.map(s =>
       '<a href="#' + s.key + '">' + esc(s.name) + '<small>' + dateRange(s) + '</small></a>'
-    ).join("");
+    ).join("") + '<a href="#timeline">Timeline</a>';
   }
   for (const tab of nav.children) {
-    if (tab.hash === "#" + study.key) {
+    if (tab.hash === active) {
       tab.setAttribute("aria-current", "page");
       if (nav.scrollWidth > nav.clientWidth) tab.scrollIntoView({block:"nearest", inline:"nearest"});
     } else tab.removeAttribute("aria-current");
   }
+  $("experiment").hidden = timeline;
+  $("chronology").hidden = !timeline;
+  document.title = (timeline ? "Benchmark timeline" : selected.title) + " · SwarmBots";
+  window.scrollTo(0, 0);
+  if (timeline) {
+    showTimeline();
+    return;
+  }
+  if (study === selected) return;
+  study = selected;
+  row = study.rows.at(study.key === "mini" ? -1 : 0);
+  task = Object.keys(study.tasks)[0];
+  $("title").textContent = study.title;
+  $("subtitle").textContent = study.description;
   $("csv").href = study.key + ".csv";
   $("raw").href = study.key + ".zip";
   $("height").hidden = !study.tasks[wallId];
@@ -286,7 +297,7 @@ for (const name of ["mode", "metric"]) {
   });
 }
 $("wall").addEventListener("change", renderMatrix);
-window.addEventListener("hashchange", updateStudy);
-updateStudy();
+window.addEventListener("hashchange", showPage);
+showPage();
 new ResizeObserver(() => renderChart()).observe($("chart"));
 new ResizeObserver(() => renderChart(true)).observe($("compare-plot"));

@@ -186,15 +186,45 @@ def read_study(config: Record, history: Record, refresh_csv: bool) -> Record:
     }
 
 
+def timeline_events(history: Record, studies: list[Record]) -> list[Record]:
+    """Keep changelog, snapshot and run dates distinct, even when they overlap."""
+    events = []
+    for item in history["milestones"]:
+        require(("commit" in item) != ("release" in item), "Milestone needs one commit or release")
+        if "release" in item:
+            require(bool(re.fullmatch(r"[0-9][0-9a-z.]*", item["release"])), "Invalid version")
+            events.append({**item, "kind": "release"})
+        else:
+            require(bool(re.fullmatch(r"[0-9a-f]{40,64}", item["commit"])), "Invalid commit")
+            events.append({**item, "kind": "change"})
+    for change in history["changes"]:
+        require(bool(change.get("evidence")), "Explain the date of each development change")
+        events.append({**change, "kind": "change"})
+    keys = set()
+    for study in studies:
+        key = study["key"]
+        require(key != "timeline" and key not in keys, f"Reserved or duplicate study key {key}")
+        keys.add(key)
+        events.append({"kind": "study", "date": study["first_date"], "study": key})
+    reviewed = date.fromisoformat(history["reviewed_on"])
+    for event in events:
+        day = date.fromisoformat(event["date"])
+        require(event["date"] == day.isoformat() and day <= reviewed, "Invalid timeline date")
+    return sorted(events, key=lambda event: event["date"], reverse=True)
+
+
 def build(refresh_csv: bool) -> None:
     SITE.mkdir(exist_ok=True)
-    for name in ("index.html", "styles.css", "dashboard.js", "swarmbots.svg"):
+    for name in ("index.html", "styles.css", "dashboard.js", "timeline.js", "swarmbots.svg"):
         shutil.copyfile(ROOT / "web" / name, SITE / name)
     configs = json.loads((DATA / "studies.json").read_text(encoding="utf-8"))
     history = json.loads((DATA / "changes.json").read_text(encoding="utf-8"))
     studies = [read_study(config, history, refresh_csv) for config in configs]
     payload = json.dumps(studies, allow_nan=False, separators=(",", ":"))
-    (SITE / "studies.js").write_text(f"const studies = {payload};\n", encoding="utf-8")
+    events = json.dumps(timeline_events(history, studies), allow_nan=False, separators=(",", ":"))
+    (SITE / "studies.js").write_text(
+        f"const studies = {payload};\nconst timelineEvents = {events};\n", encoding="utf-8"
+    )
     print(f"Built {len(studies)} studies in {SITE}")
 
 

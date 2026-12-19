@@ -8,14 +8,82 @@
   "changes": [
     {
       "id": "wall-climb-flag",
+      "date": "2026-12-15",
+      "evidence": "Training snapshot",
+      "context": "The discount study used this input for both values of γ. The mini benchmark used the earlier critic.",
       "title": "New wall critic input",
       "tasks": ["SwarmBots-WallMixed-v0", "SwarmBots-POWallMedium-v0", "SwarmBots-POWallHard-v0", "SwarmBots-WallMedium-v0", "SwarmBots-WallHard-v0"],
       "detail": "The critic now sees a flag for each unit that has crossed the wall centre and can no longer earn the climb reward. This changes the critic’s input size and checkpoint compatibility. Actor inputs and scoring are unchanged."
     },
     {
       "id": "gamma-099",
+      "date": "2026-12-19",
+      "evidence": "Development review",
+      "context": "The discount study explicitly set γ for both groups. Its 0.99 group matches the new default.",
       "title": "Default γ 0.995 → 0.99",
       "detail": "The discount factor affects training and reward normalization when enabled. Set γ explicitly to repeat a run. The change leaves the recorded episode returns and success rates intact."
+    }
+  ],
+  "milestones": [
+    {
+      "date": "2026-09-26",
+      "release": "0.1.0a1",
+      "title": "The first SwarmBots benchmark",
+      "detail": "The first alpha introduced registered tasks, baseline policies and a common evaluation protocol. Each parallel world contributes its first episode so that fast finishes cannot skew the sample."
+    },
+    {
+      "date": "2026-10-04",
+      "release": "0.1.0a2",
+      "title": "A harder hidden wall and task maturity labels",
+      "detail": "PO Wall Hard added a hidden 40 cm wall, bringing the suite to 15 tasks. Alpha and beta labels began tracking how extensively each scenario had been tested."
+    },
+    {
+      "date": "2026-10-05",
+      "release": "0.1.0a3",
+      "title": "Baseline methods documented",
+      "detail": "The reference guide linked the learning algorithms to their papers and the TMASAC implementation to the SwarmBots thesis."
+    },
+    {
+      "date": "2026-10-05",
+      "commit": "5705d99930f0ab41c089a85b53769cd17e10bb3f",
+      "title": "More cooperative off-policy baselines",
+      "detail": "MADDPG, MATD3, MASAC and transformer TD3 joined the development version. The mini benchmark later tested MATD3 and MASAC with Deep Set critics."
+    },
+    {
+      "date": "2026-10-16",
+      "commit": "cc18d7eba2ed046e73f5b163cd59da2b2cb6f6dd",
+      "title": "Two encoder depths at the 5M budget",
+      "detail": "The two-layer layout became the explicit 5M default. A three-layer option made it possible to vary depth at the same target parameter budget."
+    },
+    {
+      "date": "2026-11-04",
+      "commit": "a65b3756cfe9c9a57a45ce78e54569fff166707a",
+      "title": "Default γ 0.99 → 0.995",
+      "detail": "The higher discount gave future rewards more weight in training. All eight methods in the mini benchmark trained with this value."
+    },
+    {
+      "date": "2026-11-14",
+      "commit": "6e9ead449713fdc359f520bf7c2953175ffb8ae0",
+      "title": "Single-payload delivery and staggered episode endings",
+      "detail": "PayloadGoal introduced a target for one payload. Training also began spacing initial episode limits deterministically across parallel worlds."
+    },
+    {
+      "date": "2026-11-21",
+      "commit": "830adcd09d0aa56589f1ec8bdf1b685d6f1c3842",
+      "title": "PayloadGoalSequence added ordered delivery",
+      "detail": "The swarm must hold one payload at each target in order. The mini benchmark used a custom version with a fixed starting orientation."
+    },
+    {
+      "date": "2026-11-23",
+      "commit": "8815ec947489f8cb073fd0390ac432630a44b9bc",
+      "title": "WallMixed varied the height between episodes",
+      "detail": "Training sampled a visible 30 or 40 cm wall with equal probability. Testing each height separately revealed how the same policy handled both."
+    },
+    {
+      "date": "2026-12-09",
+      "release": "0.1.0a4",
+      "title": "The benchmark grew to 18 tasks",
+      "detail": "WallMixed and the two single-payload tasks shipped alongside changes to reset settling and wall rewards. The mini benchmark was already running on matching simulator and learner code, so it kept its original snapshot."
     }
   ]
 }

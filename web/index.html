@@ -8,6 +8,7 @@
   <meta name="description" content="Compare SwarmBots policies across training seeds, tasks and evaluation modes. Download the scores and per-episode data.">
   <link rel="stylesheet" href="styles.css">
   <script src="studies.js" defer></script>
+  <script src="timeline.js" defer></script>
   <script src="dashboard.js" defer></script>
 </head>
 <body>
@@ -17,11 +18,11 @@
         <img src="swarmbots.svg" alt="" width="38" height="38">
         SwarmBots
       </a>
-      <nav id="studies" aria-label="Experiments"></nav>
+      <nav id="studies" aria-label="Results and history"></nav>
       <a class="external" href="https://github.com/brn-dev/swarmbots-results">GitHub ↗</a>
     </div>
   </header>
-  <main class="wrap">
+  <main class="wrap" id="experiment">
     <div class="heading">
       <div>
         <p class="eyebrow">Preliminary results</p>
@@ -37,7 +38,7 @@
     <details id="history">
       <summary>Changes since this snapshot <span id="highlights"></span><span id="reference"></span></summary>
       <div id="differences"></div>
-      <p class="review"><span id="reviewed"></span> · <a href="https://github.com/brn-dev/swarmbots/blob/main/CHANGELOG.md">Full changelog ↗</a></p>
+      <p class="review"><span id="reviewed"></span> · <a href="#timeline">View timeline →</a> · <a href="https://github.com/brn-dev/swarmbots/blob/main/CHANGELOG.md">Full changelog ↗</a></p>
     </details>
     <div class="controls">
       <div role="group" aria-label="Metric" class="switch" id="metric">
@@ -81,6 +82,33 @@
       <summary>Experiment setup and evaluation protocol</summary>
       <div class="notes" id="notes"></div>
     </details>
+  </main>
+  <main class="wrap" id="chronology" hidden>
+    <div class="heading">
+      <div>
+        <p class="eyebrow">Project history</p>
+        <h1>Benchmark timeline</h1>
+        <p id="timeline-caption"></p>
+      </div>
+      <a class="external" href="https://github.com/brn-dev/swarmbots/blob/main/CHANGELOG.md">Full changelog ↗</a>
+    </div>
+    <div class="timeline-layout">
+      <section aria-label="Timeline events">
+        <div class="event-controls">
+          <div class="switch" id="event-filter" role="group" aria-label="Event type"></div>
+          <button id="order" type="button" title="Reverse chronological order">Newest first ↓</button>
+        </div>
+        <p id="event-count" role="status"></p>
+        <ol id="events"></ol>
+      </section>
+      <aside class="panel windows" aria-labelledby="window-title">
+        <h2 id="window-title">Study windows</h2>
+        <p>First recorded training through final evaluation, in UTC.</p>
+        <div id="windows"></div>
+        <h3>Reading the dates</h3>
+        <p>Studies appear on their first day. Release dates follow the changelog. A snapshot or review date records when a change was verified in development.</p>
+      </aside>
+    </div>
   </main>
   <footer class="wrap">
     <a href="https://github.com/brn-dev/swarmbots/blob/main/docs/benchmark_protocol.md">Benchmark protocol ↗</a>

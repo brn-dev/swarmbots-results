@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build import aggregate, comparison_notes
+from build import aggregate, comparison_notes, timeline_events
 from export import WINDOW, Record, curve, utc_date, verify_score
 
 
@@ -66,6 +66,43 @@ class StudyHistoryTests(unittest.TestCase):
         self.assertEqual(utc_date("2026-12-17T00:02:12+01:00"), "2026-12-16")
         with self.assertRaisesRegex(ValueError, "timezone"):
             utc_date("2026-12-17T00:02:12")
+
+
+class TimelineTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.history = {
+            "reviewed_on": "2026-12-19",
+            "milestones": [
+                {"date": "2026-11-23", "commit": "a" * 40},
+                {"date": "2026-12-09", "release": "0.1.0a4"},
+            ],
+            "changes": [{"date": "2026-12-15", "evidence": "Training snapshot"}],
+        }
+        self.study = {"key": "mini", "first_date": "2026-11-24", "last_date": "2026-12-17"}
+
+    def test_study_is_ordered_by_start_even_when_it_spans_a_release(self) -> None:
+        events = timeline_events(self.history, [self.study])
+        self.assertEqual([e["kind"] for e in events], ["change", "release", "study", "change"])
+        self.assertEqual(events[2]["date"], self.study["first_date"])
+        self.assertEqual(events[2]["study"], "mini")
+        self.assertEqual(events[0]["evidence"], "Training snapshot")
+
+    def test_events_need_dates_and_sources(self) -> None:
+        for invalid in (
+            {"date": "2026-11-10"},
+            {"date": "2026-12-09", "release": "0.1.0a4", "commit": "a" * 40},
+            {"date": "2026-12-20", "release": "0.1.0a5"},
+        ):
+            with self.subTest(event=invalid), self.assertRaises(ValueError):
+                timeline_events({**self.history, "milestones": [invalid]}, [self.study])
+        with self.assertRaisesRegex(ValueError, "Explain the date"):
+            timeline_events({**self.history, "changes": [{"date": "2026-12-01"}]}, [self.study])
+
+    def test_study_links_must_be_unique_and_distinct_from_timeline(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Reserved"):
+            timeline_events(self.history, [{**self.study, "key": "timeline"}])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            timeline_events(self.history, [self.study, self.study])
 
 
 class EvaluationTests(unittest.TestCase):

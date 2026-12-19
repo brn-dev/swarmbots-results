@@ -13,6 +13,8 @@ The mini benchmark used [ff55338a](https://github.com/brn-dev/swarmbots/tree/ff5
 
 ## Reading the results
 
+The [benchmark timeline](https://brn-dev.github.io/swarmbots-results/#timeline) places experiments alongside selected changes and releases. Filter by event type or switch to oldest first to trace how the benchmark evolved. Studies appear on their first recorded training day. The bars show their full date ranges, with markers for releases during that period.
+
 Open **Changes since this snapshot** to see which training and environment changes affect the selected study. The notes compare against the named development defaults as of the displayed review date. The [shared change log](data/changes.json) records the changes already present in each source snapshot.
 
 Dates span the earliest recorded training window through completion of the last evaluated run, in UTC. The source version comes from the training snapshot’s `pyproject.toml`. The mini benchmark declares 0.1.0a3 and includes the simulator and learner code subsequently released as 0.1.0a4. The discount study declares 0.1.0a4 with local changes, although the installed distribution still reported 0.1.0a3. Use the linked commits and snapshot hashes to identify the code.
@@ -54,11 +56,13 @@ Register the study and its comparison guidance in [studies.json](data/studies.js
 
 ### Keeping comparisons current
 
-1. Record each material change once in [changes.json](data/changes.json). Give it a stable ID, a short title and an explanation of how it affects comparisons. Include `tasks` for changes limited to specific benchmark IDs.
+1. Record each material change once in [changes.json](data/changes.json). Give it a stable ID, a short title and an explanation of how it affects comparisons. Include `tasks` for changes limited to specific benchmark IDs. Add a `date` and an `evidence` label such as “Training snapshot” or “Development review” for the timeline. Use `context` for study-specific implications and `released_in` once the change ships.
 2. Under `included_changes`, map each new full `source_revision` to the change IDs already present in that snapshot. Include any worktree suffix. The build shows each relevant change that the snapshot lacks, so a new change can reach many older studies at once.
 3. Check the study-specific guidance, set the comparison `reference` and update `reviewed_on`. The build flags unknown snapshots and reviews older than the results.
 4. Run `python scripts/build.py --refresh-csv` after adding run data. Inspect the CSV and preview before committing. Changes to comparison notes alone only need a normal build.
 
 Keep raw scheduler directories, checkpoint files and videos outside this repository.
+
+The timeline automatically includes all studies and comparison changes. Use `milestones` for historical development commits and release summaries. Each entry takes a date, title, detail and either a full `commit` hash or a `release` version without the leading v. Use the date in the release changelog for releases. The timeline reserves the study key `timeline`.
 
 The [Pages workflow](.github/workflows/pages.yml) validates pull requests and deploys the site on pushes to `main`. Select **GitHub Actions** as the source in [Pages settings](https://github.com/brn-dev/swarmbots-results/settings/pages).
