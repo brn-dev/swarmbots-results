@@ -4,20 +4,37 @@
 
 These preliminary experiments use training seeds 42, 43 and 44 with a target of 100 million environment steps per run. Each policy uses the 5M-2L preset with a 1M next-observation prediction budget. Three training seeds give a first indication of variability. They do not establish a reliable ranking.
 
-| Study | Run dates (UTC) | Design | Trained policies | Scores | Episodes and training curves |
+| Study | Dates (UTC) | Design | Policies | Scores | Data |
 | --- | --- | --- | ---: | --- | --- |
 | [Mini benchmark](https://brn-dev.github.io/swarmbots-results/#mini) | 24 Nov – 17 Dec 2026 | 8 methods × 4 tasks, γ = 0.995 | 96 | [CSV](data/mini.csv) | [ZIP](data/mini.zip) |
 | [Discount study](https://brn-dev.github.io/swarmbots-results/#discount) | 17–19 Dec 2026 | TMASAC on PO Wall Medium, γ = 0.99 or 0.995 | 6 | [CSV](data/discount.csv) | [ZIP](data/discount.zip) |
+| [Zero-shot transfer](https://brn-dev.github.io/swarmbots-results/#transfer) | 19 Dec 2026 | PO Wall Medium and FindOpening, 2–10 robots, two action modes | 6 from the mini benchmark | [CSV](data/transfer.csv) | [ZIP](data/transfer.zip) |
 
 The mini benchmark used [ff55338a](https://github.com/brn-dev/swarmbots/tree/ff55338a2167e712e5d997c195e0e6e549044b2d). The discount study used a modified snapshot based on [7ac06498](https://github.com/brn-dev/swarmbots/tree/7ac06498dceaaf3cc5055785a7967342479ebfdc) with an additional privileged climb observation for the critic. The exact snapshot hash appears in each record. Compare discount factors within the second study. An apparent difference between studies can also reflect the change in critic inputs.
 
 ## Reading the results
 
-The [benchmark timeline](https://brn-dev.github.io/swarmbots-results/#timeline) places experiments alongside selected changes and releases. Filter by event type or switch to oldest first to trace how the benchmark evolved. Studies appear on their first recorded training day. The bars show their full date ranges, with markers for releases during that period.
+The [benchmark timeline](https://brn-dev.github.io/swarmbots-results/#timeline) places experiments alongside selected changes and releases. The bars show each study’s date range, with markers for releases during that period. The transfer study uses the evaluation date because it reused existing policies.
 
 Open **Changes since this snapshot** to see which training and environment changes affect the selected study. The notes compare against the named development defaults as of the displayed review date. The [shared change log](data/changes.json) records the changes already present in each source snapshot.
 
-Dates span the earliest recorded training window through completion of the last evaluated run, in UTC. The source version comes from the training snapshot’s `pyproject.toml`. The mini benchmark declares 0.1.0a3 and includes the simulator and learner code subsequently released as 0.1.0a4. The discount study declares 0.1.0a4 with local changes, although the installed distribution still reported 0.1.0a3. Use the linked commits and snapshot hashes to identify the code.
+The source version comes from the training snapshot’s `pyproject.toml`. The mini benchmark declares 0.1.0a3 and includes the simulator and learner code subsequently released as 0.1.0a4. The discount study declares 0.1.0a4 with local changes, although the installed distribution still reported 0.1.0a3. Use the linked commits and snapshot hashes to identify the code.
+
+### Zero-shot transfer
+
+The [transfer study](https://brn-dev.github.io/swarmbots-results/#transfer) reuses the final TMASAC + sLSTM checkpoints from the mini benchmark, three per task. The study keeps the weights and observation normalization fixed. Training used four or five robots. At test time, each policy controlled groups of two through ten robots.
+
+For each size, 50 held-out seeds (1,000,000–1,000,049) generated connected starting configurations. Training allowed missing connections, so even the four- and five-robot tests change the starting distribution. Connection patterns can recur across seeds. The robots could connect and disconnect during the episode.
+
+Each checkpoint ran 512 episodes per size and action mode, giving 55,296 episodes on an NVIDIA GeForce RTX 5080. The evaluation used rollout seed 2,000,000 and the first episode in each parallel simulation, with a 500-step limit. The two action modes shared starts. The evaluation checked that the task settings and initial public observations matched. The inference wrapper allowed up to ten robots without changing the learned parameters.
+
+The table gives the mean and population standard deviation across three training seeds. The change column subtracts the deterministic score from the stochastic score before rounding. The last two columns count pairs where only one mode succeeded. All checkpoints used a single rollout seed, so these results cannot quantify the effect of drawing a different test population.
+
+The [thesis experiment](https://dominikbaron.eu/thesis/MSc%20Thesis.pdf#page=63) used an older simulator, a different episode limit and a feedforward policy on PO Wall. Use the [project homepage](https://brn-dev.github.io/swarmbots/#generalization) to view the two studies separately.
+
+### Mini benchmark and discount study
+
+Dates span the earliest recorded training window through completion of the last evaluated run, in UTC.
 
 Select a cell to inspect the individual policies and their training curves. Deterministic and stochastic actions are evaluated separately on the same final checkpoint. Each test case uses 256 first episodes per evaluation seed, from 1000 through 1004. The dashboard shows means and population standard deviations across **training seeds**. Success rates appear as percentages, with deviations in percentage points. Return shading is relative to each task because the reward scales differ.
 
@@ -28,9 +45,11 @@ Select a cell to inspect the individual policies and their training curves. Dete
 
 ## Data
 
-Each CSV row identifies a training run, action mode and evaluation case. The `seed` column is the training seed. The `*_sd_eval_seeds` columns describe dispersion across **evaluation seeds** within that run. For pooled results, cases are averaged within each evaluation seed first. CSV success rates and their deviations are fractions from 0 to 1.
+The [transfer CSV](data/transfer.csv) has one row per task, swarm size and training seed. Each row gives both scores and the four possible paired outcomes. The [archive](data/transfer.zip) has one JSON file per task, size, training seed and mode. The `returns`, `lengths` and `successes` arrays use parallel simulation order. Match modes by task, size, training seed and array index. The build recomputes all scores from those arrays and checks the six checkpoint hashes against the mini benchmark.
 
-Each ZIP contains a JSON file per training run, named by its fingerprint. Each record includes the source and checkpoint hashes, task settings, model scale, training budget, actual steps and runtime versions. The recorded package version alone cannot identify a modified source snapshot.
+In the other two studies, each CSV row identifies a training run, action mode and evaluation case. The `seed` column is the training seed. The `*_sd_eval_seeds` columns describe dispersion across **evaluation seeds** within that run. For pooled results, cases are averaged within each evaluation seed first. CSV success rates and their deviations are fractions from 0 to 1.
+
+The mini benchmark and discount archives contain a JSON file per training run, named by its fingerprint. Each record includes the source and checkpoint hashes, task settings, model scale, training budget, actual steps and runtime versions. The recorded package version alone cannot identify a modified source snapshot.
 
 - `evaluations[mode][case]` contains five seed records. Each has 256 aligned episode returns, lengths and success flags in environment order.
 - `curve` contains pairs of training return and success percentage. Each point pools logged training windows ending in the corresponding two-million-step interval, weighted by the episode count for each metric. Empty intervals are null. Windows ending beyond the training target are excluded. The final evaluation uses the actual last checkpoint, including any batch overshoot.
@@ -46,7 +65,9 @@ python scripts/build.py
 
 Open `_site/index.html` directly in a browser. The site works offline. The build recomputes scores from the episodes and checks the CSVs, seed coverage and task settings against [the study definitions](data/studies.json).
 
-To add a study, run the exporter on the machine that holds the completed scheduler batches and checkpoints. Provide one or more batch directories containing `manifest.json` and `jobs/`.
+To rebuild the transfer archive from a completed evaluation directory with `summary.json` and `cells/`, run `python scripts/transfer.py /path/to/evaluation` followed by `python scripts/build.py --refresh-csv`. The build also writes [transfer.json](https://brn-dev.github.io/swarmbots-results/transfer.json) for the homepage.
+
+To add a training study, run the exporter on the machine that holds the completed scheduler batches and checkpoints. Provide one or more batch directories containing `manifest.json` and `jobs/`.
 
 ```sh
 python scripts/export.py /path/to/finished-batch -o data/my-study.zip
@@ -69,6 +90,6 @@ The timeline automatically includes all studies and comparison changes. Use `mil
 
 The same build writes [timeline.json](https://brn-dev.github.io/swarmbots-results/timeline.json) for the project homepage. The feed contains `version` (currently `1`), `reviewed_on` and an `events` array, newest first. Each event has a UTC `date` (`YYYY-MM-DD`), `kind` (`study`, `release` or `change`), `title`, `detail`, absolute `url` and boolean `featured`.
 
-Studies use their first training date and include a `study` key and inclusive `end_date`. Releases include the `release` version and development milestones include the `commit` hash. By default, the feed features studies and releases. Set `featured` to `true` or `false` on an entry in `studies.json` or `changes.json` to override that choice. The complete timeline always includes every event.
+Studies use their first training date or, for re-evaluations, their first evaluation date. They include a `study` key and inclusive `end_date`. Releases include the `release` version and development milestones include the `commit` hash. By default, the feed features studies and releases. Set `featured` to `true` or `false` on an entry in `studies.json` or `changes.json` to override that choice. The complete timeline always includes every event.
 
 The [Pages workflow](.github/workflows/pages.yml) validates pull requests and deploys the site on pushes to `main`. Select **GitHub Actions** as the source in [Pages settings](https://github.com/brn-dev/swarmbots-results/settings/pages).

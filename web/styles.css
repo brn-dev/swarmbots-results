@@ -5,6 +5,7 @@
   color:var(--ink); background:#f5f7f6; font-variant-numeric:tabular-nums;
 }
 * {box-sizing:border-box}
+[hidden] {display:none!important}
 body,h1,h2,h3,p {margin:0}
 a {color:var(--green); text-decoration:none}
 a:hover {text-decoration:underline}
@@ -103,6 +104,48 @@ summary {cursor:pointer; font-weight:600; padding:16px 0; font-size:14px}
 .notes {display:grid; grid-template-columns:1fr 1fr; gap:22px 40px; padding:8px 0 24px; font-size:14px}
 .notes p {color:var(--slate); margin-top:6px; overflow-wrap:anywhere}
 footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
+
+/* Evaluation on fixed swarm sizes */
+#size-plot {position:relative; height:275px; margin-top:15px}
+#size-plot svg {fill:var(--slate); font:12px "Segoe UI",sans-serif; display:block}
+#size-plot button {position:absolute; inset-block:0; display:flex; align-items:end; justify-content:center}
+#size-plot button:hover {background:#0b6d5608}
+#size-plot button[aria-pressed=true] span {background:var(--green); color:white}
+#size-plot button span {display:block; width:30px; border-radius:5px; padding:6px; margin-bottom:4px; font-size:14px; font-weight:600}
+#size-study .det {color:#006d65}
+#size-study .sto {color:#ad451a}
+#size-study .sto polyline {stroke-dasharray:6 5}
+.size-key,.size-key>* {display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+.size-key {font-size:13px; color:var(--slate); gap:8px 18px}
+.size-key>*::before {content:""; width:9px; height:9px; border:2px solid currentColor; border-radius:50%}
+.size-key .sto::before {background:currentColor; border-radius:0; border:0}
+.size-key span::before {border:1px solid var(--line); background:#eef2f1; width:12px; height:12px; border-radius:0}
+.size-note {color:var(--slate); font-size:13px; margin-top:10px}
+#size-study table {border-spacing:0; font-size:14px; margin-top:8px}
+#size-study th,#size-study td {text-align:right; padding:6px 4px; border-bottom:1px solid var(--line)}
+#size-study th:first-child {text-align:left}
+#size-study thead th {font-size:12px; color:var(--slate)}
+#size-detail tbody tr:last-child,#size-table tr.selected {background:#edf5f2; font-weight:600}
+#size-detail h3:not(:first-of-type) {margin-top:20px}
+#size-detail td small {display:block; font-size:11px; color:var(--slate)}
+#size-detail dl {margin:8px 0 0; font-size:14px}
+#size-detail dl div {display:flex; justify-content:space-between; padding:3px 4px}
+#size-detail dd {margin:0; font-weight:600}
+#size-table {margin-top:18px}
+#size-table table {min-width:665px}
+#size-table small {font-size:13px; color:var(--slate)}
+#size-table :is(th,td) {padding:9px 10px}
+@media(max-width:770px) {
+  #size-plot {height:230px}
+  #size-plot button span {padding:6px 0}
+  #size-plot svg {font-size:11px}
+  #size-table :is(th,td) {padding:7px 4px}
+  #size-table th:first-child {position:sticky; left:0; background:white}
+  #size-table tr.selected th {background:#edf5f2}
+  #size-detail table {font-size:13px}
+  #size-study .section-title {flex-wrap:wrap; gap:5px}
+  .size-key {font-size:12px; gap:6px 12px}
+}
 
 /* Project timeline */
 #chronology .heading {padding-bottom:24px}

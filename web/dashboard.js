@@ -27,7 +27,7 @@ function renderHistory() {
   const [revision, patch] = study.source_revision.split("+");
   const link = "https://github.com/brn-dev/swarmbots/commit/" + encodeURIComponent(revision);
   $("provenance").innerHTML =
-    '<span title="First recorded training window through final evaluation, UTC">' + dateRange(study) +
+    '<span title="' + (study.transfer ? 'Evaluation dates, UTC' : 'First recorded training window through final evaluation, UTC') + '">' + dateRange(study) +
     '</span><span>SwarmBots ' + esc(study.source_version) + ' snapshot</span><span>' +
     (patch ? "Based on " : "") + '<a href="' + link + '">' + esc(revision.slice(0, 8)) +
     '</a>' + (patch ? ' + local changes' : '') + '</span>';
@@ -68,18 +68,28 @@ function showPage() {
     showTimeline();
     return;
   }
-  if (study === selected) return;
+  if (study === selected) {
+    if (study.transfer) drawTransferPlot();
+    return;
+  }
   study = selected;
-  row = study.rows.at(study.key === "mini" ? -1 : 0);
+  const transfer = Boolean(study.transfer);
+  row = study.rows?.at(study.key === "mini" ? -1 : 0);
   task = Object.keys(study.tasks)[0];
   $("title").textContent = study.title;
   $("subtitle").textContent = study.description;
   $("csv").href = study.key + ".csv";
   $("raw").href = study.key + ".zip";
   $("height").hidden = !study.tasks[wallId];
+  $("training").hidden = $("mode").hidden = transfer;
+  $("size-study").hidden = $("size-tasks").hidden = !transfer;
+  renderHistory();
+  if (transfer) {
+    showTransfer();
+    return;
+  }
   const count = study.seeds.length * study.rows.length * Object.keys(study.tasks).length;
   $("runs").textContent = count + " runs · " + millions(study.total_timesteps) + " steps each";
-  renderHistory();
   renderNotes();
   renderMatrix();
 }
@@ -293,7 +303,8 @@ for (const name of ["mode", "metric"]) {
     if (name === "metric") metric = Number(button.dataset.value);
     else mode = button.dataset.value;
     for (const b of $(name).children) b.setAttribute("aria-pressed", b === button);
-    renderMatrix();
+    if (study.transfer) renderTransfer();
+    else renderMatrix();
   });
 }
 $("wall").addEventListener("change", renderMatrix);

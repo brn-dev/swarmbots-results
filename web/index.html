@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="studies.js" defer></script>
   <script src="timeline.js" defer></script>
+  <script src="transfer.js" defer></script>
   <script src="dashboard.js" defer></script>
 </head>
 <body>
@@ -49,6 +50,7 @@
         <button data-value="deterministic" aria-pressed="true">Deterministic</button>
         <button data-value="stochastic" aria-pressed="false">Stochastic</button>
       </div>
+      <div role="group" aria-label="Task" class="switch" id="size-tasks" hidden></div>
       <label id="height">WallMixed
         <select id="wall" aria-label="WallMixed evaluation height">
           <option value="pooled">Both heights</option>
@@ -58,7 +60,7 @@
       </label>
     </div>
     <noscript>Enable JavaScript to explore the results, or download the <a href="mini.csv">benchmark CSV</a>.</noscript>
-    <div class="panels">
+    <div class="panels" id="training">
       <section class="matrix panel">
         <div class="section-title"><h2>Final evaluation</h2><span id="runs"></span></div>
         <div class="scroll"><table id="scores" aria-label="Final scores by method and task"></table></div>
@@ -77,6 +79,18 @@
         <p class="chart-note" id="chart-note"></p>
         <div id="seeds"></div>
       </section>
+    </div>
+    <div id="size-study" hidden>
+      <div class="panels">
+        <section class="panel">
+          <div class="section-title"><h2 id="size-title"></h2><span>Mean across 3 training seeds</span></div>
+          <div class="size-key"><b class="det">Deterministic</b><b class="sto">Stochastic</b><span>Training sizes</span></div>
+          <div id="size-plot" role="group" aria-label="Select number of robots"></div>
+          <p class="size-note">Select the number of robots to compare individual policies on the same starts.</p>
+        </section>
+        <section class="panel" id="size-detail" aria-live="polite"></section>
+      </div>
+      <section class="panel" id="size-table"></section>
     </div>
     <details id="protocol">
       <summary>Experiment setup and evaluation protocol</summary>
@@ -103,10 +117,10 @@
       </section>
       <aside class="panel windows" aria-labelledby="window-title">
         <h2 id="window-title">Study windows</h2>
-        <p>First recorded training through final evaluation, in UTC.</p>
+        <p>Dates are in UTC. Studies using existing checkpoints show the evaluation dates.</p>
         <div id="windows"></div>
         <h3>Reading the dates</h3>
-        <p>Studies appear on their first day. Release dates follow the changelog. A snapshot or review date records when a change was verified in development.</p>
+        <p>Training studies start with the first recorded training window. Release dates follow the changelog. A review date records when a change was verified in development.</p>
       </aside>
     </div>
   </main>

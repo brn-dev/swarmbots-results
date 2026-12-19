@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 
 from export import MODES, SEEDS, WINDOW, Record, require
+from transfer import read_transfer
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -115,6 +116,15 @@ def comparison_notes(history: Record, revision: str, tasks: set[str], completed:
 
 def read_study(config: Record, history: Record, refresh_csv: bool) -> Record:
     key = config["key"]
+    if key == "transfer":
+        data = read_transfer(DATA, SITE, refresh_csv)
+        tasks = set(config["tasks"])
+        require(tasks == set(data["transfer"]), "Incomplete transfer task set")
+        notes = comparison_notes(history, data["source_revision"], tasks, date.fromisoformat(data["last_date"]))
+        (SITE / "transfer.json").write_text(
+            json.dumps(data, allow_nan=False, separators=(",", ":")) + "\n", encoding="utf-8"
+        )
+        return {**config, **data, "history": notes}
     require(bool(re.fullmatch(r"[a-z0-9-]+", key)), "Bad study key")
     path = DATA / f"{key}.zip"
     out = io.StringIO()
@@ -247,7 +257,7 @@ def timeline_feed(reviewed_on: str, events: list[Record], studies: list[Record])
 
 def build(refresh_csv: bool) -> None:
     SITE.mkdir(exist_ok=True)
-    for name in ("index.html", "styles.css", "dashboard.js", "timeline.js", "swarmbots.svg"):
+    for name in ("index.html", "styles.css", "dashboard.js", "timeline.js", "transfer.js", "swarmbots.svg"):
         shutil.copyfile(ROOT / "web" / name, SITE / name)
     configs = json.loads((DATA / "studies.json").read_text(encoding="utf-8"))
     history = json.loads((DATA / "changes.json").read_text(encoding="utf-8"))

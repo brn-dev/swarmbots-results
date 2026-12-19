@@ -38,5 +38,16 @@
       ["5M · γ = 0.990", "tmasac", "5M-2L NOP1M", 0.99],
       ["5M · γ = 0.995", "tmasac", "5M-2L NOP1M", 0.995]
     ]
+  },
+  {
+    "key": "transfer",
+    "name": "Zero-shot transfer",
+    "title": "Swarm size and action sampling",
+    "description": "Six TMASAC policies with sLSTM memory were trained with four or five robots for the mini benchmark. We tested them with two to ten robots without further training. From each start, the same policy ran once with deterministic actions and once with sampled actions.",
+    "comparison": "Compare the two action modes within a task and swarm size. The starting configurations, episode limits and policies differ from the thesis experiment.",
+    "tasks": {
+      "SwarmBots-FindOpening-v0": ["FindOpening"],
+      "SwarmBots-POWallMedium-v0": ["PO Wall Medium"]
+    }
   }
 ]

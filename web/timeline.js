@@ -12,8 +12,9 @@ function eventCard(event) {
   if (experiment) {
     title = experiment.name;
     detail = experiment.description;
-    const runs = experiment.rows.length * experiment.seeds.length * Object.keys(experiment.tasks).length;
-    label = "Study · " + runs + " runs";
+    const models = experiment.seeds.length * Object.keys(experiment.tasks).length;
+    label = experiment.transfer ? "Study · " + models + " checkpoints re-evaluated" :
+      "Study · " + experiment.rows.length * models + " runs";
     link = '<a href="#' + experiment.key + '">Open results →</a>';
   } else if (release) {
     label = "Release · " + release;
@@ -28,7 +29,7 @@ function eventCard(event) {
   }
   return '<li class="event ' + kind + '">' +
     '<div class="event-date"><time datetime="' + date + '">' + day + '</time>' +
-      (experiment ? '<small>to ' + utcDate.format(new Date(experiment.last_date)) + '</small>' : '') + '</div>' +
+      (experiment && date !== experiment.last_date ? '<small>to ' + utcDate.format(new Date(experiment.last_date)) + '</small>' : '') + '</div>' +
     '<article><div class="event-meta"><span>' + esc(label) + '</span>' + link + '</div>' +
     '<h2>' + esc(title) + '</h2><p>' + esc(detail) + '</p>' + context + '</article></li>';
 }
