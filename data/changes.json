@@ -1,0 +1,21 @@
+{
+  "reviewed_on": "2026-12-19",
+  "reference": "Unreleased defaults after 0.1.0a4",
+  "included_changes": {
+    "ff55338a2167e712e5d997c195e0e6e549044b2d": [],
+    "7ac06498dceaaf3cc5055785a7967342479ebfdc+worktree.bab1d02f5ff2": ["wall-climb-flag"]
+  },
+  "changes": [
+    {
+      "id": "wall-climb-flag",
+      "title": "New wall critic input",
+      "tasks": ["SwarmBots-WallMixed-v0", "SwarmBots-POWallMedium-v0", "SwarmBots-POWallHard-v0", "SwarmBots-WallMedium-v0", "SwarmBots-WallHard-v0"],
+      "detail": "The critic now sees a flag for each unit that has crossed the wall centre and can no longer earn the climb reward. This changes the critic’s input size and checkpoint compatibility. Actor inputs and scoring are unchanged."
+    },
+    {
+      "id": "gamma-099",
+      "title": "Default γ 0.995 → 0.99",
+      "detail": "The discount factor affects training and reward normalization when enabled. Set γ explicitly to repeat a run. The change leaves the recorded episode returns and success rates intact."
+    }
+  ]
+}

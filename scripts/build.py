@@ -1,0 +1,204 @@
+"""Build the static site from the public study archives. Requires Python 3.11+."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import math
+import re
+import shutil
+import statistics
+import zipfile
+from datetime import date
+from pathlib import Path
+
+from export import MODES, SEEDS, WINDOW, Record, require
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
+SITE = ROOT / "_site"
+COLUMNS = (
+    "benchmark_id",
+    "variant",
+    "model_scale",
+    "gamma",
+    "seed",
+    "training_steps",
+    "updates",
+    "episode_length",
+    "first_training_date_utc",
+    "completion_date_utc",
+    "source_version",
+    "source_revision",
+    "source_sha256",
+    "checkpoint_sha256",
+    "fingerprint",
+)
+METRICS = ("episodes", "mean_return", "return_sd_eval_seeds", "success_rate", "success_sd_eval_seeds")
+
+
+def aggregate(samples: list[list[Record]], limit: int) -> Record:
+    """Average cases within each evaluation seed before computing seed dispersion."""
+    for rows in samples:
+        require([r["seed"] for r in rows] == list(SEEDS), "Missing or duplicate evaluation seed")
+        for r in rows:
+            require(
+                len(r["returns"]) == len(r["lengths"]) == len(r["successes"]) == 256,
+                "Expected 256 first episodes",
+            )
+            require(all(type(s) is bool for s in r["successes"]), "Invalid success")
+            require(all(math.isfinite(v) for v in r["returns"]), "Invalid return")
+            require(all(type(t) is int and 0 < t <= limit for t in r["lengths"]), "Invalid length")
+    result: Record = {"episodes": 256 * len(SEEDS) * len(samples)}
+    for name, avg, std in [
+        ("returns", "mean_return", "return_sd_eval_seeds"),
+        ("successes", "success_rate", "success_sd_eval_seeds"),
+    ]:
+        values = [statistics.fmean(v for r in group for v in r[name]) for group in zip(*samples)]
+        result[avg] = statistics.fmean(values)
+        result[std] = statistics.pstdev(values)
+    return result
+
+
+def summarize(run: Record, csv_rows: csv.DictWriter) -> Record:
+    require(run["training_steps"] >= run["total_timesteps"], "Incomplete training")
+    require(run["protocol"] == "0.1" and set(run["evaluations"]) == set(MODES), "Wrong protocol")
+    require(
+        run["window_steps"] == WINDOW and len(run["curve"]) == math.ceil(run["total_timesteps"] / WINDOW),
+        "Wrong training window count",
+    )
+    for pair in run["curve"]:
+        if pair is not None:
+            require(len(pair) == 2 and math.isfinite(pair[0]) and 0 <= pair[1] <= 100, "Invalid curve")
+    scores: Record = {}
+    for mode in MODES:
+        cases = run["evaluations"][mode]
+        require(
+            cases and cases.keys() == run["cases"].keys() and "pooled" not in cases,
+            "Unexpected evaluation cases",
+        )
+        groups = {name: [values] for name, values in cases.items()}
+        if len(groups) > 1:
+            groups["pooled"] = list(cases.values())
+        scores[mode] = {}
+        for case, values in groups.items():
+            summary = aggregate(values, run["episode_length"])
+            csv_rows.writerow(
+                {**{k: run[k] for k in COLUMNS}, "action_mode": mode, "case": case, **summary}
+            )
+            scores[mode][case] = [summary["mean_return"], 100 * summary["success_rate"]]
+    return {"seed": run["seed"], "curve": run["curve"], "scores": scores}
+
+
+def comparison_notes(history: Record, revision: str, tasks: set[str], completed: date) -> Record:
+    """A patched snapshot can include changes absent from its base commit."""
+    require(revision in history["included_changes"], f"Review changes for snapshot {revision}")
+    included = set(history["included_changes"][revision])
+    ids = {change["id"] for change in history["changes"]}
+    require(len(ids) == len(history["changes"]), "Duplicate change ID")
+    require(included <= ids, f"Unknown change in snapshot {revision}")
+    require(date.fromisoformat(history["reviewed_on"]) >= completed, "Review predates study completion")
+    changes = []
+    for change in history["changes"]:
+        if change["id"] in included:
+            continue
+        affected = [task for task in change.get("tasks", []) if task in tasks]
+        if "tasks" in change and not affected:
+            continue
+        changes.append({**change, "tasks": affected})
+    return {"reviewed_on": history["reviewed_on"], "reference": history["reference"], "changes": changes}
+
+
+def read_study(config: Record, history: Record, refresh_csv: bool) -> Record:
+    key = config["key"]
+    require(bool(re.fullmatch(r"[a-z0-9-]+", key)), "Bad study key")
+    path = DATA / f"{key}.zip"
+    out = io.StringIO()
+    writer = csv.DictWriter(
+        out, fieldnames=[*COLUMNS, "action_mode", "case", *METRICS], lineterminator="\n"
+    )
+    writer.writeheader()
+    groups: dict[tuple, list[Record]] = {}
+    common: Record = {}
+    tasks: Record = {}
+    seen = set()
+    starts, ends = [], []
+    with zipfile.ZipFile(path) as archive:
+        for entry in sorted(archive.infolist(), key=lambda e: e.filename):
+            require(entry.filename not in seen, "Duplicate run")
+            seen.add(entry.filename)
+            run = json.loads(archive.read(entry))
+            starts.append(date.fromisoformat(run["first_training_date_utc"]))
+            ends.append(date.fromisoformat(run["completion_date_utc"]))
+            require(starts[-1] <= ends[-1], "Training date follows completion")
+            require(entry.filename == run["fingerprint"] + ".json", "Unexpected filename")
+            for field in ("fingerprint", "checkpoint_sha256", "source_sha256"):
+                require(bool(re.fullmatch(r"[0-9a-f]{64}", run[field])), f"Invalid {field}")
+            for field in (
+                "source_sha256",
+                "source_revision",
+                "source_version",
+                "num_envs",
+                "use_nop",
+                "total_timesteps",
+                "runtime",
+                "driver",
+                "mps",
+                "compile_mode",
+                "compile_modules",
+                "window_steps",
+            ):
+                require(common.setdefault(field, run[field]) == run[field], f"Study mixes {field}")
+            task = run["benchmark_id"]
+            settings = {k: run[k] for k in ("scenario_overrides", "episode_length", "maturity", "cases")}
+            require(tasks.setdefault(task, settings) == settings, "Mismatched task settings")
+            row = (run["variant"], run["model_scale"], run["gamma"])
+            groups.setdefault((row, task), []).append(summarize(run, writer))
+
+    require(set(tasks) == set(config["tasks"]), "Incomplete task set")
+    require(config["seeds"] == sorted(set(config["seeds"])), "Duplicate or unsorted training seeds")
+    matrix = []
+    for label, variant, model, gamma in config["rows"]:
+        cells = {}
+        for task in config["tasks"]:
+            runs = sorted(groups.pop(((variant, model, gamma), task), []), key=lambda r: r["seed"])
+            require([r["seed"] for r in runs] == config["seeds"], f"Wrong seeds for {label} on {task}")
+            cells[task] = runs
+        matrix.append(dict(label=label, variant=variant, model=model, gamma=gamma, cells=cells))
+    require(not groups, "Unlisted method or model")
+    notes = comparison_notes(history, common["source_revision"], set(tasks), max(ends))
+    report = path.with_suffix(".csv")
+    if refresh_csv:
+        report.write_text(out.getvalue(), encoding="utf-8", newline="\n")
+    require(report.read_text(encoding="utf-8") == out.getvalue(), f"Stale {report.name}, run --refresh-csv")
+    shutil.copyfile(report, SITE / report.name)
+    shutil.copyfile(path, SITE / path.name)
+    return {
+        **config,
+        **common,
+        "settings": tasks,
+        "rows": matrix,
+        "history": notes,
+        "first_date": min(starts).isoformat(),
+        "last_date": max(ends).isoformat(),
+    }
+
+
+def build(refresh_csv: bool) -> None:
+    SITE.mkdir(exist_ok=True)
+    for name in ("index.html", "styles.css", "dashboard.js", "swarmbots.svg"):
+        shutil.copyfile(ROOT / "web" / name, SITE / name)
+    configs = json.loads((DATA / "studies.json").read_text(encoding="utf-8"))
+    history = json.loads((DATA / "changes.json").read_text(encoding="utf-8"))
+    studies = [read_study(config, history, refresh_csv) for config in configs]
+    payload = json.dumps(studies, allow_nan=False, separators=(",", ":"))
+    (SITE / "studies.js").write_text(f"const studies = {payload};\n", encoding="utf-8")
+    print(f"Built {len(studies)} studies in {SITE}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh-csv", action="store_true", help="Update tracked training-seed tables")
+    build(parser.parse_args().refresh_csv)

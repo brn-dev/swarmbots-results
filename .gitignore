@@ -1,0 +1,11 @@
+/_site/
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+*.pt
+*.pth
+*.log
+*.jsonl
+/jobs/
+.env

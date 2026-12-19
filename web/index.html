@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SwarmBots results</title>
+  <link rel="icon" href="swarmbots.svg" type="image/svg+xml">
+  <meta name="description" content="Compare SwarmBots policies across training seeds, tasks and evaluation modes. Download the scores and per-episode data.">
+  <link rel="stylesheet" href="styles.css">
+  <script src="studies.js" defer></script>
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="https://github.com/brn-dev/swarmbots" aria-label="SwarmBots source">
+        <img src="swarmbots.svg" alt="" width="38" height="38">
+        SwarmBots
+      </a>
+      <nav id="studies" aria-label="Experiments"></nav>
+      <a class="external" href="https://github.com/brn-dev/swarmbots-results">GitHub ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <div>
+        <p class="eyebrow">Preliminary results</p>
+        <h1 id="title"></h1>
+        <p id="provenance"></p>
+        <p id="subtitle"></p>
+      </div>
+      <div class="downloads">
+        <a id="csv" download><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/></svg> Scores CSV</a>
+        <a id="raw" download>Episodes ZIP</a>
+      </div>
+    </div>
+    <details id="history">
+      <summary>Changes since this snapshot <span id="highlights"></span><span id="reference"></span></summary>
+      <div id="differences"></div>
+      <p class="review"><span id="reviewed"></span> · <a href="https://github.com/brn-dev/swarmbots/blob/main/CHANGELOG.md">Full changelog ↗</a></p>
+    </details>
+    <div class="controls">
+      <div role="group" aria-label="Metric" class="switch" id="metric">
+        <button data-value="1" aria-pressed="true">Success rate</button>
+        <button data-value="0" aria-pressed="false">Mean return</button>
+      </div>
+      <div role="group" aria-label="Evaluation actions" class="switch" id="mode">
+        <button data-value="deterministic" aria-pressed="true">Deterministic</button>
+        <button data-value="stochastic" aria-pressed="false">Stochastic</button>
+      </div>
+      <label id="height">WallMixed
+        <select id="wall" aria-label="WallMixed evaluation height">
+          <option value="pooled">Both heights</option>
+          <option value="wall-30cm">30 cm</option>
+          <option value="wall-40cm">40 cm</option>
+        </select>
+      </label>
+    </div>
+    <noscript>Enable JavaScript to explore the results, or download the <a href="mini.csv">benchmark CSV</a>.</noscript>
+    <div class="panels">
+      <section class="matrix panel">
+        <div class="section-title"><h2>Final evaluation</h2><span id="runs"></span></div>
+        <div class="scroll"><table id="scores" aria-label="Final scores by method and task"></table></div>
+        <div class="legend"><span id="scale"></span><span>Mean ± SD across training seeds</span></div>
+        <p id="hint">Select a score to inspect its training curves and individual seeds.</p>
+        <div id="comparison" hidden>
+          <h3 id="compare-label"></h3>
+          <div id="compare-plot"></div>
+          <div id="compare-legend"></div>
+        </div>
+      </section>
+      <section class="panel detail" aria-label="Selected result">
+        <div id="selection" aria-live="polite"></div>
+        <div class="chart-head"><h3 id="chart-label"></h3><span id="step"></span></div>
+        <div id="chart"></div>
+        <p class="chart-note" id="chart-note"></p>
+        <div id="seeds"></div>
+      </section>
+    </div>
+    <details id="protocol">
+      <summary>Experiment setup and evaluation protocol</summary>
+      <div class="notes" id="notes"></div>
+    </details>
+  </main>
+  <footer class="wrap">
+    <a href="https://github.com/brn-dev/swarmbots/blob/main/docs/benchmark_protocol.md">Benchmark protocol ↗</a>
+    <a href="https://github.com/brn-dev/swarmbots/blob/main/docs/learning.md">Method guide ↗</a>
+  </footer>
+</body>
+</html>

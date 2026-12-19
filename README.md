@@ -1,1 +1,64 @@
-# swarmbots-results
+# SwarmBots results
+
+[Explore the results](https://brn-dev.github.io/swarmbots-results/) or download the data below. The [SwarmBots repository](https://github.com/brn-dev/swarmbots) contains the environments, learning algorithms and [evaluation protocol](https://github.com/brn-dev/swarmbots/blob/main/docs/benchmark_protocol.md).
+
+These preliminary experiments use training seeds 42, 43 and 44 with a target of 100 million environment steps per run. Each policy uses the 5M-2L preset with a 1M next-observation prediction budget. Three training seeds give a first indication of variability. They do not establish a reliable ranking.
+
+| Study | Run dates (UTC) | Design | Trained policies | Scores | Episodes and training curves |
+| --- | --- | --- | ---: | --- | --- |
+| [Mini benchmark](https://brn-dev.github.io/swarmbots-results/#mini) | 24 Nov – 17 Dec 2026 | 8 methods × 4 tasks, γ = 0.995 | 96 | [CSV](data/mini.csv) | [ZIP](data/mini.zip) |
+| [Discount study](https://brn-dev.github.io/swarmbots-results/#discount) | 17–19 Dec 2026 | TMASAC on PO Wall Medium, γ = 0.99 or 0.995 | 6 | [CSV](data/discount.csv) | [ZIP](data/discount.zip) |
+
+The mini benchmark used [ff55338a](https://github.com/brn-dev/swarmbots/tree/ff55338a2167e712e5d997c195e0e6e549044b2d). The discount study used a modified snapshot based on [7ac06498](https://github.com/brn-dev/swarmbots/tree/7ac06498dceaaf3cc5055785a7967342479ebfdc) with an additional privileged climb observation for the critic. The exact snapshot hash appears in each record. Compare discount factors within the second study. An apparent difference between studies can also reflect the change in critic inputs.
+
+## Reading the results
+
+Open **Changes since this snapshot** to see which training and environment changes affect the selected study. The notes compare against the named development defaults as of the displayed review date. The [shared change log](data/changes.json) records the changes already present in each source snapshot.
+
+Dates span the earliest recorded training window through completion of the last evaluated run, in UTC. The source version comes from the training snapshot’s `pyproject.toml`. The mini benchmark declares 0.1.0a3 and includes the simulator and learner code subsequently released as 0.1.0a4. The discount study declares 0.1.0a4 with local changes, although the installed distribution still reported 0.1.0a3. Use the linked commits and snapshot hashes to identify the code.
+
+Select a cell to inspect the individual policies and their training curves. Deterministic and stochastic actions are evaluated separately on the same final checkpoint. Each test case uses 256 first episodes per evaluation seed, from 1000 through 1004. The dashboard shows means and population standard deviations across **training seeds**. Success rates appear as percentages, with deviations in percentage points. Return shading is relative to each task because the reward scales differ.
+
+- **WallMixed** samples either a 30 cm or a 40 cm wall at reset. Each checkpoint is tested separately at both heights. The combined score weights them equally. The pooled CSV rows summarize the same episodes as the two height rows.
+- **FindOpening** and **PO Wall Medium** use the registered task settings at the recorded revisions.
+- **PayloadGoalSequence** uses a custom fixed starting orientation, three ordered goals, additional goal and payload observations, a smooth approach potential and partial reward for holding. The archive records the exact overrides.
+- MAPPO, MASAC and MATD3 use Deep Set critics here. TMASAC Dec uses a decentralized actor. The CSV includes the exact preset names for all methods.
+
+## Data
+
+Each CSV row identifies a training run, action mode and evaluation case. The `seed` column is the training seed. The `*_sd_eval_seeds` columns describe dispersion across **evaluation seeds** within that run. For pooled results, cases are averaged within each evaluation seed first. CSV success rates and their deviations are fractions from 0 to 1.
+
+Each ZIP contains a JSON file per training run, named by its fingerprint. Each record includes the source and checkpoint hashes, task settings, model scale, training budget, actual steps and runtime versions. The recorded package version alone cannot identify a modified source snapshot.
+
+- `evaluations[mode][case]` contains five seed records. Each has 256 aligned episode returns, lengths and success flags in environment order.
+- `curve` contains pairs of training return and success percentage. Each point pools logged training windows ending in the corresponding two-million-step interval, weighted by the episode count for each metric. Empty intervals are null. Windows ending beyond the training target are excluded. The final evaluation uses the actual last checkpoint, including any batch overshoot.
+
+## Preview and update
+
+Python 3.11 or later is sufficient. From the repository root, run
+
+```sh
+python -m unittest discover -s tests
+python scripts/build.py
+```
+
+Open `_site/index.html` directly in a browser. The site works offline. The build recomputes scores from the episodes and checks the CSVs, seed coverage and task settings against [the study definitions](data/studies.json).
+
+To add a study, run the exporter on the machine that holds the completed scheduler batches and checkpoints. Provide one or more batch directories containing `manifest.json` and `jobs/`.
+
+```sh
+python scripts/export.py /path/to/finished-batch -o data/my-study.zip
+```
+
+Register the study and its comparison guidance in [studies.json](data/studies.json). Use a separate study when the source snapshot or observation contract changes. The exporter reads each batch’s `source/pyproject.toml`, first logged training window and completion record. The build derives the date range from the exported records.
+
+### Keeping comparisons current
+
+1. Record each material change once in [changes.json](data/changes.json). Give it a stable ID, a short title and an explanation of how it affects comparisons. Include `tasks` for changes limited to specific benchmark IDs.
+2. Under `included_changes`, map each new full `source_revision` to the change IDs already present in that snapshot. Include any worktree suffix. The build shows each relevant change that the snapshot lacks, so a new change can reach many older studies at once.
+3. Check the study-specific guidance, set the comparison `reference` and update `reviewed_on`. The build flags unknown snapshots and reviews older than the results.
+4. Run `python scripts/build.py --refresh-csv` after adding run data. Inspect the CSV and preview before committing. Changes to comparison notes alone only need a normal build.
+
+Keep raw scheduler directories, checkpoint files and videos outside this repository.
+
+The [Pages workflow](.github/workflows/pages.yml) validates pull requests and deploys the site on pushes to `main`. Select **GitHub Actions** as the source in [Pages settings](https://github.com/brn-dev/swarmbots-results/settings/pages).

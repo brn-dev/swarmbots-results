@@ -1,0 +1,159 @@
+:root {
+  --ink:#142d30; --slate:#51646a; --green:#105e52; --line:#dbe4e2;
+  --seed0:#007b73; --seed1:#c46618; --seed2:#6851be;
+  font:15px/1.45 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color:var(--ink); background:#f5f7f6; font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+a {color:var(--green); text-decoration:none}
+a:hover {text-decoration:underline}
+button,select {font:inherit; color:inherit; background:none; border:none; cursor:pointer}
+button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,#chart:focus-visible {outline:3px solid #337dc5; outline-offset:2px}
+.wrap {width:min(1360px,94%); margin:auto}
+header {background:white; border-bottom:1px solid var(--line)}
+.top,nav,.brand,.controls,.downloads,.downloads a,.heading,.switch,.section-title,.legend,.chart-head,footer,#scale {display:flex; align-items:center}
+.top {min-height:68px; gap:48px}
+.brand {gap:9px; font-size:21px; color:var(--ink); letter-spacing:-.7px; font-weight:700}
+nav {align-self:stretch; gap:28px; min-width:0; overflow-x:auto; scrollbar-width:thin}
+nav a,.external {color:var(--slate); font-weight:600; font-size:14px}
+nav a {height:100%; display:grid; align-content:center; border-block:3px solid transparent; white-space:nowrap}
+nav small {color:var(--slate); font-size:11px; font-weight:400}
+nav a[aria-current] {color:var(--green); border-bottom-color:currentColor}
+.external {margin-left:auto; white-space:nowrap}
+.brand {flex-shrink:0}
+.brand img {color-scheme:light}
+.heading,.section-title,.legend,.chart-head {justify-content:space-between; gap:12px}
+.heading {padding:26px 0 15px}
+.eyebrow {color:var(--green); font-size:11px; font-weight:700; letter-spacing:1.55px; text-transform:uppercase}
+h1 {font-size:clamp(28px,3vw,40px); line-height:1.2; margin:4px 0 7px; font-weight:650; letter-spacing:-1.4px}
+#subtitle {color:var(--slate); max-width:790px; font-size:15px}
+#provenance {display:flex; flex-wrap:wrap; gap:5px 12px; color:#5c696c; font-size:13px; margin:6px 0 10px}
+#provenance span {white-space:nowrap}
+#provenance span+span {padding-left:12px; border-left:1px solid #bdcbc9}
+#provenance a {font-family:ui-monospace,monospace; text-decoration:underline; text-underline-offset:2px}
+#history {margin:0 0 18px; padding:0 16px; border-radius:9px; background:#fffaf4; border-color:#e8d9c9}
+#history summary {padding:11px 0; color:#814227; position:relative}
+#highlights {font-size:13px; font-weight:400; margin-left:10px; color:#624d41}
+#reference {display:inline-block; font-size:12px; font-weight:400; color:var(--slate); margin-left:14px}
+@media(min-width:1041px) {
+  #history summary {padding-right:245px}
+  #reference {position:absolute; right:0; top:13px}
+}
+#differences {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:18px 26px; padding:14px 0; border-top:1px solid #eadfd1}
+#differences p {color:#465455; font-size:14px; margin-top:5px}
+.review {color:var(--slate); font-size:12px; margin-bottom:13px}
+.downloads {gap:10px; flex-shrink:0}
+.downloads a {padding:10px 15px; font-size:13px; font-weight:600; gap:8px; border-radius:8px; border:1px solid #bacdc8; background:white}
+#csv {background:var(--green); border-color:var(--green); color:white}
+.downloads a:hover {box-shadow:0 2px 6px #163c3620; text-decoration:none; filter:brightness(.95)}
+.controls {gap:14px; margin-bottom:16px; flex-wrap:wrap}
+.switch {border:1px solid #cdd9d7; padding:3px; border-radius:9px; background:#e9efed}
+.switch button,#wall {border-radius:6px; font-size:13px; font-weight:600; color:var(--slate); padding:7px 16px}
+.switch button:hover {color:var(--green)}
+.switch button[aria-pressed=true] {background:white; color:var(--ink); box-shadow:0 1px 3px #153d3926}
+#height {margin-left:auto; color:var(--slate); font-size:13px}
+#wall {color:var(--ink); background:white; border:1px solid #cdd9d7; margin-left:6px; padding:10px}
+.panels {display:grid; grid-template-columns:minmax(0,2.1fr) minmax(340px,1fr); gap:18px}
+.panel,details {border:1px solid var(--line); background:white; border-radius:14px; min-width:0}
+.panel {padding:22px}
+.section-title {margin:0 2px 13px}
+h2 {font-size:19px; font-weight:650; letter-spacing:-.45px}
+h3 {font-size:14px; font-weight:600}
+.section-title span,#step,.legend,.chart-note,#hint,footer {color:var(--slate); font-size:12px}
+.scroll {overflow:auto; margin:0 -4px; padding:2px 0}
+table {border-collapse:separate; border-spacing:5px; width:100%; font-size:14px}
+th {text-align:left; font-weight:600; font-size:13px}
+#scores thead th {text-align:center; font-size:13px; padding-bottom:6px}
+#scores thead th:first-child {text-align:left; color:var(--slate)}
+#scores b {display:none}
+.seed-value {text-align:center}
+#comparison {border-top:1px solid var(--line); padding-top:16px; margin-top:20px; font-size:12px}
+#compare-plot {margin:15px 0}
+#compare-legend span {display:inline-block; margin-right:16px}
+#scores tbody th {min-width:132px}
+#scores td {padding:0; width:20%; min-width:91px}
+#scores small {display:block; font-size:11px; font-weight:400; color:var(--slate); margin-top:1px}
+.tile {position:relative; border-radius:6px; width:100%; padding:6px 2px; min-height:48px; display:block; font-size:15px; font-weight:600; line-height:1.23}
+.tile span {display:block; font-size:11px; font-weight:400; opacity:.87; margin-top:2px}
+.tile:hover {box-shadow:inset 0 0 0 1.5px #184946}
+.tile[aria-pressed=true] {outline:2px solid #103a38; outline-offset:1px; box-shadow:inset 0 0 0 1.5px white}
+.tile[aria-pressed=true]:focus-visible {outline-color:#337dc5}
+.legend {flex-wrap:wrap; margin-top:13px}
+#scale {gap:8px}
+.ramp {height:10px; width:112px; border-radius:4px; background:linear-gradient(to right,#f1f5f4,#9ad9c4,#086458)}
+#hint {margin-top:12px}
+.detail {display:flex; flex-direction:column}
+.detail h2 {margin-top:4px; font-size:21px}
+.big {font-size:32px; font-weight:650; letter-spacing:-.9px; margin:9px 0 1px}
+.big small {font-size:15px; font-weight:500; color:var(--slate); letter-spacing:0}
+.chart-head {border-top:1px solid var(--line); padding-top:16px; margin-top:18px}
+#chart {margin:8px 0 4px}
+[role=slider] {cursor:crosshair; position:relative; outline-offset:3px}
+[role=slider] svg {display:block; width:100%; overflow:visible; font:11px "Segoe UI",Arial,sans-serif; fill:var(--slate)}
+.tip {position:absolute; top:5px; background:#162f32; color:white; line-height:1.7; padding:7px 12px; border-radius:6px; font-size:12px; pointer-events:none; white-space:nowrap}
+#seeds {margin-top:16px}
+#seeds table {border-spacing:0; font-size:13px}
+#seeds td,#seeds th {text-align:right; padding:7px 0; border-top:1px solid var(--line)}
+#seeds th {color:var(--slate); font-size:12px; font-weight:500; border:0}
+#seeds :is(td,th):first-child {text-align:left}
+.dot {display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px}
+details {margin-top:18px; padding:0 22px}
+summary {cursor:pointer; font-weight:600; padding:16px 0; font-size:14px}
+.notes {display:grid; grid-template-columns:1fr 1fr; gap:22px 40px; padding:8px 0 24px; font-size:14px}
+.notes p {color:var(--slate); margin-top:6px; overflow-wrap:anywhere}
+footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
+@media(min-width:1041px) and (max-width:1180px) {
+  .wrap {width:96%} .panel {padding:16px} #scores tbody th {min-width:114px; font-size:12px}
+}
+@media(max-width:1040px) {
+  .panels {grid-template-columns:1fr}
+  .detail {display:grid; grid-template-columns:1fr 1fr; column-gap:32px; align-items:start}
+  #selection,#seeds {grid-column:1}
+  #seeds {grid-row:2/4}
+  #chart,.chart-note,.chart-head {grid-column:2}
+  .chart-head {border:0; padding:0; margin:0; grid-row:1; align-self:start}
+  #chart {grid-row:1/3; margin-top:32px}
+  .chart-note {grid-row:3}
+  .heading {align-items:start; flex-direction:column}
+  .controls {gap:10px}
+}
+@media(max-width:770px) {
+  .heading {padding:21px 0 17px}
+  .top {flex-wrap:wrap; gap:6px 20px; padding-top:12px}
+  nav {order:3; width:100%; height:54px; gap:20px}
+  #highlights,#reference {display:block; margin:4px 0 0 15px}
+  .controls,#height {margin-left:0}
+  .switch button {font-size:12px; padding:7px 10px}
+  .panel {padding:16px}
+  .detail {display:flex; align-items:stretch}
+  .chart-head {align-self:stretch; margin-top:18px; border-top:1px solid var(--line); padding-top:15px}
+  #chart {margin-top:6px}
+  .notes {grid-template-columns:1fr}
+  #scores tbody th {min-width:104px; font-size:12px}
+  #scores :is(thead,tbody) th:first-child {position:sticky; left:0; background:white; z-index:1}
+  .scroll {scrollbar-width:thin}
+  #scores td {min-width:87px}
+  .legend {gap:6px}
+}
+@media(max-width:560px) {
+  .controls {display:grid; grid-template-columns:1fr}
+  .switch button {flex:1}
+  #height {display:flex; align-items:center; justify-content:space-between}
+  #height[hidden] {display:none}
+  .section-title span {font-size:11px}
+  .panel {padding:14px}
+  .heading p {font-size:14px}
+  .heading .eyebrow {font-size:10px}
+  #provenance {font-size:12px; column-gap:8px}
+  #provenance span+span {padding-left:8px}
+  #provenance span:last-child {width:100%; padding:0; border:0}
+  #scores {border-spacing:3px 5px; table-layout:fixed}
+  #scores td {min-width:0; width:auto}
+  #scores :is(tbody,thead) th:first-child {width:27%; min-width:0; font-size:11px}
+  #scores thead th,#scores .seed-value {font-size:clamp(10px,2.8vw,12px)}
+  #scores thead th span {display:none}
+  #scores b {display:inline; font-weight:600}
+  .tile {font-size:clamp(10px,3vw,13px)}
+  .tile span {font-size:10px}
+}

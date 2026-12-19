@@ -1,0 +1,292 @@
+"use strict";
+
+const $ = id => document.getElementById(id);
+const fmt = value => value.toLocaleString("en-US");
+const esc = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const average = values => values.reduce((a, b) => a + b, 0) / values.length;
+const sd = values => Math.sqrt(average(values.map(v => (v - average(values)) ** 2)));
+const millions = n => fmt(n / 1e6) + "M";
+const color = i => "var(--seed" + i + ")";
+const wallId = "SwarmBots-WallMixed-v0";
+const shortLabels = {
+  [wallId]: "Wall",
+  "SwarmBots-FindOpening-v0": "Opening",
+  "SwarmBots-PayloadGoalSequence-v0": "Payload",
+  "SwarmBots-POWallMedium-v0": "PO wall"
+};
+let study, task, row, metric = 1, mode = "deterministic";
+
+const utcDate = new Intl.DateTimeFormat("en-GB", {
+  day:"numeric", month:"short", year:"numeric", timeZone:"UTC"
+});
+const dateRange = s => utcDate.formatRange(new Date(s.first_date), new Date(s.last_date));
+
+function renderHistory() {
+  const {reference, reviewed_on, changes} = study.history;
+  const [revision, patch] = study.source_revision.split("+");
+  const link = "https://github.com/brn-dev/swarmbots/commit/" + encodeURIComponent(revision);
+  $("provenance").innerHTML =
+    '<span title="First recorded training window through final evaluation, UTC">' + dateRange(study) +
+    '</span><span>SwarmBots ' + esc(study.source_version) + ' snapshot</span><span>' +
+    (patch ? "Based on " : "") + '<a href="' + link + '">' + esc(revision.slice(0, 8)) +
+    '</a>' + (patch ? ' + local changes' : '') + '</span>';
+  $("highlights").textContent = changes.map(change => change.title).join("  ·  ") ||
+    "No differences recorded for these tasks";
+  const sections = changes.map(change => {
+    const tasks = change.tasks.map(id => study.tasks[id][0]).join(" and ");
+    return [change.title + (tasks ? " · " + tasks : ""), change.detail];
+  });
+  sections.push(["What you can compare", study.comparison]);
+  $("differences").innerHTML = sections.map(([title, detail]) =>
+    "<section><h3>" + esc(title) + "</h3><p>" + esc(detail) + "</p></section>").join("");
+  $("reference").textContent = reference;
+  $("reviewed").textContent = "Reviewed " + utcDate.format(new Date(reviewed_on));
+}
+
+function updateStudy() {
+  study = studies.find(item => "#" + item.key === location.hash) ?? studies[0];
+  row = study.rows.at(study.key === "mini" ? -1 : 0);
+  task = Object.keys(study.tasks)[0];
+  document.title = study.title + " · SwarmBots";
+  $("title").textContent = study.title;
+  $("subtitle").textContent = study.description;
+  const nav = $("studies");
+  if (!nav.children.length) {
+    nav.innerHTML = studies.map(s =>
+      '<a href="#' + s.key + '">' + esc(s.name) + '<small>' + dateRange(s) + '</small></a>'
+    ).join("");
+  }
+  for (const tab of nav.children) {
+    if (tab.hash === "#" + study.key) {
+      tab.setAttribute("aria-current", "page");
+      if (nav.scrollWidth > nav.clientWidth) tab.scrollIntoView({block:"nearest", inline:"nearest"});
+    } else tab.removeAttribute("aria-current");
+  }
+  $("csv").href = study.key + ".csv";
+  $("raw").href = study.key + ".zip";
+  $("height").hidden = !study.tasks[wallId];
+  const count = study.seeds.length * study.rows.length * Object.keys(study.tasks).length;
+  $("runs").textContent = count + " runs · " + millions(study.total_timesteps) + " steps each";
+  renderHistory();
+  renderNotes();
+  renderMatrix();
+}
+
+function score(run, key) {
+  return run.scores[mode][key === wallId ? $("wall").value : "default"];
+}
+
+function valueLabel(value) {
+  return value.toFixed(2) + (metric ? "%" : "");
+}
+
+function shade(fraction) {
+  const colors = [[241,245,244], [154,217,196], [8,100,88]];
+  const start = fraction < 0.5 ? 0 : 1;
+  const rgb = colors[start].map((c, i) => Math.round(c + (colors[start+1][i] - c) * (fraction*2 - start)));
+  return "background:rgb(" + rgb.join(",") + ");color:" + (fraction >= 0.78 ? "white" : "#102f31");
+}
+
+function renderMatrix() {
+  const tasks = Object.keys(study.tasks);
+  const single = tasks.length === 1;
+  const columns = tasks.map(key => {
+    const values = study.rows.map(r => r.cells[key].map(run => score(run, key)[metric]));
+    const means = values.map(average);
+    const min = Math.min(...means), max = Math.max(...means);
+    return means.map((mean, i) => {
+      const t = metric ? mean / 100 : (mean - min) / (max - min || 1);
+      return {mean, spread: sd(values[i]), t};
+    });
+  });
+  const headers = tasks.map(key => {
+    const [label, subtitle, note] = study.tasks[key];
+    const context = key === wallId ? $("wall").selectedOptions[0].textContent : subtitle;
+    return '<th scope="col" title="' + esc(note) + '"><span>' + esc(label) + '<small>' + esc(context) +
+      '</small></span><b>' + esc(shortLabels[key] ?? label) + '</b></th>';
+  });
+  if (single) headers.unshift(...study.seeds.map(s => '<th scope="col">Seed ' + s + '</th>'));
+  $("scores").innerHTML = '<thead><tr><th scope="col">Method</th>' + headers.join("") +
+    '</tr></thead><tbody>' + study.rows.map((r, i) => {
+      const cells = tasks.map((key, j) => {
+        const {mean, spread, t} = columns[j][i];
+        const description = r.label + ", " + study.tasks[key][0] + ", " + valueLabel(mean) +
+          ", standard deviation " + spread.toFixed(2) + (metric ? " percentage points" : "");
+        return '<td><button class="tile" data-row="' + i + '" data-task="' + esc(key) +
+          '" aria-pressed="' + (row === r && task === key) + '" aria-label="' + esc(description) +
+          '" style="' + shade(t) + '">' + valueLabel(mean) + '<span>± ' +
+          spread.toFixed(2) + '</span></button></td>';
+      });
+      if (single) cells.unshift(...r.cells[task].map(run =>
+        '<td class="seed-value">' + valueLabel(score(run, task)[metric]) + '</td>'));
+      return '<tr><th scope="row" title="' + esc(r.variant) + '">' + esc(r.label) +
+        '</th>' + cells.join("") + '</tr>';
+    }).join("") + '</tbody>';
+  $("scale").innerHTML = (metric ? "0%" : "Low") + '<span class="ramp"></span>' +
+    (metric ? "100%" : "High within task");
+  $("comparison").hidden = !single;
+  if (single) {
+    $("compare-label").textContent = "Mean training " + (metric ? "success" : "return") + " across seeds";
+    $("compare-legend").innerHTML = study.rows.map((r,i) =>
+      '<span><i class="dot" style="background:' + color(i) + '"></i>' + esc(r.label) + '</span>').join("");
+    renderChart(true);
+  }
+  renderDetail();
+}
+
+function renderDetail() {
+  const runs = row.cells[task];
+  const values = runs.map(run => score(run, task)[metric]);
+  const wall = task === wallId;
+  const label = study.tasks[task][0] + (wall ? " · " + $("wall").selectedOptions[0].textContent : "");
+  const episodes = wall && $("wall").value === "pooled" ? 2560 : 1280;
+  $("selection").innerHTML = '<p class="eyebrow">' + esc(label) + '</p><h2>' + esc(row.label) +
+    '</h2><p class="big">' + valueLabel(average(values)) + '<small> ± ' + sd(values).toFixed(2) +
+    (metric ? ' pp' : '') + '</small></p><p class="chart-note">' +
+    fmt(episodes) + ' ' + mode + ' episodes per policy</p>';
+  $("chart-label").textContent = metric ? "Training success" : "Training return";
+  $("step").textContent = millions(study.window_steps) + "-step bins";
+  $("chart-note").textContent = "Sampled training episodes" + (wall ? " at both heights" : "") +
+    ". Evaluation controls affect final scores only.";
+  $("seeds").innerHTML =
+    '<table aria-label="Final evaluation by training seed"><thead><tr><th>Training seed</th>' +
+    '<th>Success</th><th>Return</th></tr></thead><tbody>' + runs.map((run, i) => {
+      const [ret, success] = score(run, task);
+      return '<tr><td><span class="dot" style="background:' + color(i) + '"></span>' + run.seed +
+        '</td><td>' + success.toFixed(2) + '%</td><td>' + ret.toFixed(2) + '</td></tr>';
+    }).join("") + '</tbody></table>';
+  renderChart();
+}
+
+function renderChart(compare = false) {
+  const target = $(compare ? "compare-plot" : "chart");
+  const width = target.clientWidth;
+  if (!width) return;
+  const height = 172, left = 39, right = width - 18, bottom = height - 23;
+  const runs = compare ? study.rows.map(r => {
+    const seeds = r.cells[task];
+    const curve = seeds[0].curve.map((_, k) => seeds.every(s => s.curve[k]) ?
+      [0,1].map(m => average(seeds.map(s => s.curve[k][m]))) : null);
+    return {curve, seed:r.label};
+  }) : row.cells[task];
+  const points = runs.flatMap(r => r.curve.filter(Boolean).map(pair => pair[metric]));
+  if (!points.length) {
+    target.textContent = "No recorded training windows.";
+    return;
+  }
+  const low = metric ? 0 : Math.floor(Math.min(0, ...points));
+  const high = metric ? 100 : Math.ceil(Math.max(1, ...points));
+  const count = runs[0].curve.length;
+  const x = t => left + (right-left)*t;
+  const y = v => bottom - (bottom-10) * (v-low)/(high-low);
+  const grid = [0,.25,.5,.75,1].map(t => {
+    const val = low + (high-low)*t;
+    const label = metric ? val + "%" : String(+val.toFixed(2));
+    return '<line x1="' + left + '" x2="' + right + '" y1="' + y(val) + '" y2="' + y(val) +
+      '" stroke="#e0e7e5"/><text text-anchor="end" x="' + (left-6) + '" y="' + (y(val)+4) +
+      '">' + label + '</text><text x="' + x(t) + '" y="' + (height-3) + '" text-anchor="middle">' +
+      (t === 0 ? 0 : millions(study.total_timesteps * t)) + '</text>';
+  });
+  const paths = runs.map((run, i) => {
+    const d = run.curve.map((point, k) => point ?
+      (run.curve[k-1] ? "L" : "M") + x((k+1)/count) + " " + y(point[metric]) : "").join("");
+    return '<path d="' + d + '" fill="none" stroke="' + color(i) +
+      '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  });
+  target.innerHTML = '<svg width="' + width + '" height="' + height + '" aria-hidden="true">' +
+    grid.join("") + paths.join("") +
+    '<line class="guide" stroke="#51646a" stroke-dasharray="3,3" y1="8" y2="' + bottom +
+    '" visibility="hidden"/></svg><div class="tip" hidden></div>';
+  target.tabIndex = 0;
+  target.setAttribute("role", "slider");
+  target.setAttribute("aria-label", $(compare ? "compare-label" : "chart-label").textContent + " by training step");
+  target.setAttribute("aria-valuemin", "1");
+  target.setAttribute("aria-valuemax", count);
+  const tip = target.querySelector(".tip");
+  const guide = target.querySelector(".guide");
+  let k = count - 1;
+  function show(index) {
+    k = Math.min(count-1, Math.max(0, index));
+    const text = [millions((k+1)*study.window_steps) + " steps", ...runs.map(run =>
+      run.seed + " · " + (run.curve[k] ? valueLabel(run.curve[k][metric]) : "—"))];
+    target.setAttribute("aria-valuenow", k+1);
+    target.setAttribute("aria-valuetext", text.join(", "));
+    const pixel = x((k+1)/count);
+    guide.setAttribute("x1", pixel);
+    guide.setAttribute("x2", pixel);
+    guide.setAttribute("visibility", "visible");
+    tip.innerHTML = text.map(esc).join("<br>");
+    tip.hidden = false;
+    tip.style.left = (pixel > width * .55 ? pixel - tip.offsetWidth - 8 : pixel + 8) + "px";
+  }
+  function hide() {
+    tip.hidden = true;
+    guide.setAttribute("visibility", "hidden");
+  }
+  target.onpointermove = target.onpointerdown = event =>
+    show(Math.round((event.clientX-target.getBoundingClientRect().left-left)/(right-left)*count)-1);
+  target.onfocus = () => show(k);
+  target.onpointerleave = target.onblur = hide;
+  target.onkeydown = event => {
+    const options = {ArrowLeft:k-1, ArrowDown:k-1, ArrowUp:k+1, ArrowRight:k+1, Home:0, End:count-1};
+    if (event.key === "Escape") hide();
+    if (event.key in options) {
+      event.preventDefault();
+      show(options[event.key]);
+    }
+  };
+  show(k);
+  hide();
+}
+
+function renderNotes() {
+  const models = [...new Set(study.rows.map(r => r.model))].join(", ");
+  const gammas = [...new Set(study.rows.map(r => r.gamma))].join(", ");
+  const setup = [
+    ["Training", models + " with γ = " + gammas + ". Seeds " + study.seeds.join(", ") +
+      ", " + fmt(study.num_envs) + " parallel worlds and a " + millions(study.total_timesteps) +
+      "-step target. Batches can overshoot the target slightly. Curves group recorded windows by their final step up to the target, weighting each by its episode count."],
+    ["Evaluation", "Each final checkpoint runs 256 first episodes for each seed from 1000 to 1004 per action mode and test case. Scores show the mean and population SD across separately trained policies. Success deviations are in percentage points. Return scales differ by task."],
+    ...Object.entries(study.tasks).map(([id, [label, _, note]]) =>
+      [label + " · " + study.settings[id].maturity, note + " Episode limit of " +
+      fmt(study.settings[id].episode_length) + " steps."]),
+    ["Source snapshot", (study.version_note ?? ("The source declares version " + study.source_version + ".")) + " " +
+      (study.source_version !== study.runtime.packages.swarmbots ?
+        "The installed distribution reported " + study.runtime.packages.swarmbots +
+        ". Use the source snapshot to identify the code that ran. " : "") +
+      study.source_revision + ". Source SHA-256 " + study.source_sha256 +
+      ". The ZIP includes checkpoint hashes and scenario settings."],
+    ["Compute", study.runtime.gpu + " · CUDA " + study.runtime.cuda_runtime +
+      " · driver " + study.driver + " · PyTorch " + study.runtime.packages.torch +
+      " · MuJoCo " + study.runtime.packages.mujoco + (study.mps ? " · NVIDIA MPS" : "")]
+  ];
+  $("notes").innerHTML = setup.map(([title, note]) => '<div><h3>' + esc(title) + '</h3><p>' +
+    esc(note) + '</p></div>').join("");
+}
+
+$("scores").addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  row = study.rows[button.dataset.row];
+  task = button.dataset.task;
+  $("scores").querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", false);
+  button.setAttribute("aria-pressed", true);
+  renderDetail();
+  if (matchMedia("(max-width: 1040px)").matches) $("selection").scrollIntoView({block:"center"});
+});
+for (const name of ["mode", "metric"]) {
+  $(name).addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (name === "metric") metric = Number(button.dataset.value);
+    else mode = button.dataset.value;
+    for (const b of $(name).children) b.setAttribute("aria-pressed", b === button);
+    renderMatrix();
+  });
+}
+$("wall").addEventListener("change", renderMatrix);
+window.addEventListener("hashchange", updateStudy);
+updateStudy();
+new ResizeObserver(() => renderChart()).observe($("chart"));
+new ResizeObserver(() => renderChart(true)).observe($("compare-plot"));
