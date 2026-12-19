@@ -65,4 +65,10 @@ Keep raw scheduler directories, checkpoint files and videos outside this reposit
 
 The timeline automatically includes all studies and comparison changes. Use `milestones` for historical development commits and release summaries. Each entry takes a date, title, detail and either a full `commit` hash or a `release` version without the leading v. Use the date in the release changelog for releases. The timeline reserves the study key `timeline`.
 
+### Sharing the timeline
+
+The same build writes [timeline.json](https://brn-dev.github.io/swarmbots-results/timeline.json) for the project homepage. The feed contains `version` (currently `1`), `reviewed_on` and an `events` array, newest first. Each event has a UTC `date` (`YYYY-MM-DD`), `kind` (`study`, `release` or `change`), `title`, `detail`, absolute `url` and boolean `featured`.
+
+Studies use their first training date and include a `study` key and inclusive `end_date`. Releases include the `release` version and development milestones include the `commit` hash. By default, the feed features studies and releases. Set `featured` to `true` or `false` on an entry in `studies.json` or `changes.json` to override that choice. The complete timeline always includes every event.
+
 The [Pages workflow](.github/workflows/pages.yml) validates pull requests and deploys the site on pushes to `main`. Select **GitHub Actions** as the source in [Pages settings](https://github.com/brn-dev/swarmbots-results/settings/pages).

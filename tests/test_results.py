@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build import aggregate, comparison_notes, timeline_events
+from build import aggregate, comparison_notes, timeline_events, timeline_feed
 from export import WINDOW, Record, curve, utc_date, verify_score
 
 
@@ -73,12 +73,21 @@ class TimelineTests(unittest.TestCase):
         self.history = {
             "reviewed_on": "2026-12-19",
             "milestones": [
-                {"date": "2026-11-23", "commit": "a" * 40},
-                {"date": "2026-12-09", "release": "0.1.0a4"},
+                {"date": "2026-11-23", "commit": "a" * 40, "title": "WallMixed", "detail": "Two heights"},
+                {"date": "2026-12-09", "release": "0.1.0a4", "title": "New alpha", "detail": "18 tasks"},
             ],
-            "changes": [{"date": "2026-12-15", "evidence": "Training snapshot"}],
+            "changes": [
+                {"date": "2026-12-15", "evidence": "Training snapshot", "title": "Critic", "detail": "Flag"}
+            ],
         }
-        self.study = {"key": "mini", "first_date": "2026-11-24", "last_date": "2026-12-17"}
+        self.study = {
+            "key": "mini",
+            "name": "Mini benchmark",
+            "description": "Training at γ = 0.995",
+            "first_date": "2026-11-24",
+            "last_date": "2026-12-17",
+            "rows": [],
+        }
 
     def test_study_is_ordered_by_start_even_when_it_spans_a_release(self) -> None:
         events = timeline_events(self.history, [self.study])
@@ -86,6 +95,35 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(events[2]["date"], self.study["first_date"])
         self.assertEqual(events[2]["study"], "mini")
         self.assertEqual(events[0]["evidence"], "Training snapshot")
+
+    def test_public_feed_links_all_events_and_omits_result_matrices(self) -> None:
+        events = timeline_events(self.history, [self.study])
+        feed = timeline_feed(self.history["reviewed_on"], events, [self.study])
+        self.assertEqual(feed["version"], 1)
+        self.assertEqual(feed["reviewed_on"], self.history["reviewed_on"])
+        change, release, study, development = feed["events"]
+        self.assertEqual([e["date"] for e in feed["events"]], [e["date"] for e in events])
+        self.assertEqual([e["featured"] for e in feed["events"]], [False, True, True, False])
+        results = "https://brn-dev.github.io/swarmbots-results/"
+        source = "https://github.com/brn-dev/swarmbots"
+        self.assertEqual(change["url"], results + "#timeline")
+        self.assertEqual(release["url"], source + "/blob/v0.1.0a4/CHANGELOG.md")
+        self.assertEqual(development["url"], source + "/commit/" + "a" * 40)
+        self.assertEqual(study["url"], results + "#mini")
+        self.assertEqual(study["title"], self.study["name"])
+        self.assertEqual(study["detail"], self.study["description"])
+        self.assertEqual(study["end_date"], self.study["last_date"])
+        self.assertNotIn("rows", study)
+
+    def test_featured_overrides_require_booleans(self) -> None:
+        self.history["changes"][0]["featured"] = True
+        self.study["featured"] = False
+        events = timeline_events(self.history, [self.study])
+        feed = timeline_feed(self.history["reviewed_on"], events, [self.study])
+        self.assertEqual([e["featured"] for e in feed["events"]], [True, True, False, False])
+        self.study["featured"] = "false"
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            timeline_feed(self.history["reviewed_on"], events, [self.study])
 
     def test_events_need_dates_and_sources(self) -> None:
         for invalid in (

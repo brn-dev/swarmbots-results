@@ -19,6 +19,8 @@ from export import MODES, SEEDS, WINDOW, Record, require
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 SITE = ROOT / "_site"
+RESULTS_URL = "https://brn-dev.github.io/swarmbots-results/"
+SOURCE_URL = "https://github.com/brn-dev/swarmbots"
 COLUMNS = (
     "benchmark_id",
     "variant",
@@ -213,6 +215,36 @@ def timeline_events(history: Record, studies: list[Record]) -> list[Record]:
     return sorted(events, key=lambda event: event["date"], reverse=True)
 
 
+def timeline_feed(reviewed_on: str, events: list[Record], studies: list[Record]) -> Record:
+    """Publish the dashboard timeline without embedding the study result matrices."""
+    by_key = {study["key"]: study for study in studies}
+    entries = []
+    for event in events:
+        kind = event["kind"]
+        if kind == "study":
+            source = by_key[event["study"]]
+            entry = {
+                "study": source["key"],
+                "end_date": source["last_date"],
+                "title": source["name"],
+                "detail": source["description"],
+                "url": RESULTS_URL + "#" + source["key"],
+            }
+        else:
+            source = event
+            entry = {"title": event["title"], "detail": event["detail"], "url": RESULTS_URL + "#timeline"}
+            if kind == "release":
+                entry["release"] = event["release"]
+                entry["url"] = f"{SOURCE_URL}/blob/v{event['release']}/CHANGELOG.md"
+            elif "commit" in event:
+                entry["commit"] = event["commit"]
+                entry["url"] = f"{SOURCE_URL}/commit/{event['commit']}"
+        featured = source.get("featured", kind in ("study", "release"))
+        require(isinstance(featured, bool), "Timeline featured must be a boolean")
+        entries.append({"date": event["date"], "kind": kind, **entry, "featured": featured})
+    return {"version": 1, "reviewed_on": reviewed_on, "events": entries}
+
+
 def build(refresh_csv: bool) -> None:
     SITE.mkdir(exist_ok=True)
     for name in ("index.html", "styles.css", "dashboard.js", "timeline.js", "swarmbots.svg"):
@@ -221,9 +253,14 @@ def build(refresh_csv: bool) -> None:
     history = json.loads((DATA / "changes.json").read_text(encoding="utf-8"))
     studies = [read_study(config, history, refresh_csv) for config in configs]
     payload = json.dumps(studies, allow_nan=False, separators=(",", ":"))
-    events = json.dumps(timeline_events(history, studies), allow_nan=False, separators=(",", ":"))
+    events = timeline_events(history, studies)
+    timeline = json.dumps(events, allow_nan=False, separators=(",", ":"))
     (SITE / "studies.js").write_text(
-        f"const studies = {payload};\nconst timelineEvents = {events};\n", encoding="utf-8"
+        f"const studies = {payload};\nconst timelineEvents = {timeline};\n", encoding="utf-8"
+    )
+    feed = timeline_feed(history["reviewed_on"], events, studies)
+    (SITE / "timeline.json").write_text(
+        json.dumps(feed, allow_nan=False, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(f"Built {len(studies)} studies in {SITE}")
 
