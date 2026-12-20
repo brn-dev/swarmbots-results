@@ -9,9 +9,9 @@
     "seeds": [42, 43, 44],
     "tasks": {
       "SwarmBots-WallMixed-v0": ["WallMixed", "Mixed heights", "Training sampled wall heights of 30 and 40 cm with equal probability. Evaluation measured performance at each height separately. The combined score assigns equal weight to both heights."],
+      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "The swarm must cross a 30 cm wall. The policy does not directly observe the wall’s position. The critic did not receive the additional climb indicator used in the discount study."],
       "SwarmBots-FindOpening-v0": ["FindOpening", "Hidden passage", "The policy has no direct observation of the opening’s location. Success requires all robots to pass through the opening."],
-      "SwarmBots-PayloadGoalSequence-v0": ["Payload sequence", "Fixed initial orientation", "The initial orientation of the swarm was fixed. The swarm must move one payload to three targets in sequence. The payload centre must remain within 15 cm of each target for 0.5 s. The policy observes the displacement from the payload to the current target, payload velocity and a binary indicator of whether the payload is within the target radius. The approach reward uses a pseudo-Huber potential with a scale of 0.5 m. Holding the payload within the target radius accounts for half of each goal bonus."],
-      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "The swarm must cross a 30 cm wall. The policy does not directly observe the wall’s position. The critic did not receive the additional climb indicator used in the discount study."]
+      "SwarmBots-PayloadGoalSequence-v0": ["Payload sequence", "Fixed initial orientation", "The initial orientation of the swarm was fixed. The swarm must move one payload to three targets in sequence. The payload centre must remain within 15 cm of each target for 0.5 s. The policy observes the displacement from the payload to the current target, payload velocity and a binary indicator of whether the payload is within the target radius. The approach reward uses a pseudo-Huber potential with a scale of 0.5 m. Holding the payload within the target radius accounts for half of each goal bonus."]
     },
     "rows": [
       ["MAPPO", "mappo__deepset_critic", "5M-2L NOP1M", 0.995],
