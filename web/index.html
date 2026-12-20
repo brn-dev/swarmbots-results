@@ -10,6 +10,7 @@
   <script src="studies.js" defer></script>
   <script src="timeline.js" defer></script>
   <script src="transfer.js" defer></script>
+  <script src="thesis.js" defer></script>
   <script src="dashboard.js" defer></script>
 </head>
 <body>
@@ -97,6 +98,39 @@
       <div class="notes" id="notes"></div>
     </details>
   </main>
+  <main class="wrap" id="thesis" hidden>
+    <div class="heading">
+      <div>
+        <p class="eyebrow">Historical study · September 2026 · Pre-alpha</p>
+        <h1>Master’s thesis results</h1>
+        <p class="thesis-source">Dominik Baron · Johannes Kepler University Linz · <a href="https://github.com/brn-dev/msc-thesis-swarmbots-qcx-tmasac-nop-smb">Research archive ↗</a></p>
+      </div>
+      <div class="downloads">
+        <a href="https://dominikbaron.eu/thesis/MSc%20Thesis.pdf">Thesis PDF ↗</a>
+        <a href="thesis.csv" download>Tables CSV</a>
+        <a href="thesis-curves.csv" download>Curves CSV</a>
+      </div>
+    </div>
+    <div class="thesis-warning">
+      <strong>These results are not directly comparable with the alpha studies.</strong>
+      The simulator, rewards and policy architectures changed. The main thesis table reports performance during training.
+      The alpha benchmark reports separate evaluations of the final policies.
+    </div>
+    <div class="controls">
+      <div class="switch" id="thesis-sections" role="group" aria-label="Thesis sections">
+        <button data-section="training" aria-pressed="true">Training</button>
+        <button data-section="transfer" aria-pressed="false">Transfer</button>
+        <button data-section="connectors" aria-pressed="false">Connectors</button>
+        <button data-section="ablations" aria-pressed="false">Ablations</button>
+        <button data-section="protocol" aria-pressed="false">Version differences</button>
+      </div>
+      <div class="switch" id="thesis-metric" role="group" aria-label="Thesis training metric">
+        <button data-index="2" aria-pressed="true">Success rate</button>
+        <button data-index="0" aria-pressed="false">Mean return</button>
+      </div>
+    </div>
+    <div id="thesis-content"></div>
+  </main>
   <main class="wrap" id="chronology" hidden>
     <div class="heading">
       <div>
@@ -116,11 +150,11 @@
         <ol id="events"></ol>
       </section>
       <aside class="panel windows" aria-labelledby="window-title">
-        <h2 id="window-title">Study periods</h2>
+        <h2 id="window-title">Alpha study periods</h2>
         <p>Dates are reported in UTC. For studies of previously trained policies, the dates refer to evaluation only.</p>
         <div id="windows"></div>
         <h3>Date definitions</h3>
-        <p>The start date of each training study is the date of its first recorded training window. Release dates follow the changelog. Review dates indicate when a change was verified in the development version.</p>
+        <p>The start date of each alpha training study is the date of its first recorded training window. The <a href="#thesis">master’s thesis</a> entry marks the release of the research archive. Release dates follow the changelog. Review dates indicate when a change was verified in the development version.</p>
       </aside>
     </div>
   </main>

@@ -49,5 +49,13 @@
       "SwarmBots-FindOpening-v0": ["FindOpening"],
       "SwarmBots-POWallMedium-v0": ["PO Wall Medium"]
     }
+  },
+  {
+    "key": "thesis",
+    "name": "Master’s thesis",
+    "title": "Master’s thesis results",
+    "description": "Historical results for PO Wall and FindOpening. The thesis used an earlier simulator and training protocol. Its scores are not directly comparable with the alpha studies.",
+    "archive_date": "2026-09-26",
+    "featured": false
   }
 ]

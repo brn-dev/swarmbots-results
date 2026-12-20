@@ -12,9 +12,13 @@ function eventCard(event) {
   if (experiment) {
     title = experiment.name;
     detail = experiment.description;
-    const models = experiment.seeds.length * Object.keys(experiment.tasks).length;
-    label = experiment.transfer ? "Study · " + models + " checkpoints re-evaluated" :
-      "Study · " + experiment.rows.length * models + " runs";
+    if (experiment.archive_date) {
+      label = "Historical study · Archive release";
+    } else {
+      const models = experiment.seeds.length * Object.keys(experiment.tasks).length;
+      label = experiment.transfer ? "Study · " + models + " checkpoints re-evaluated" :
+        "Study · " + experiment.rows.length * models + " runs";
+    }
     link = '<a href="#' + experiment.key + '">Open results →</a>';
   } else if (release) {
     label = "Release · " + release;
@@ -46,7 +50,7 @@ function renderEvents() {
 }
 
 function studyWindows() {
-  const byStart = [...studies].sort((a,b) => a.first_date.localeCompare(b.first_date));
+  const byStart = studies.filter(s => !s.archive_date).sort((a,b) => a.first_date.localeCompare(b.first_date));
   const first = byStart[0].first_date;
   const last = byStart.map(s => s.last_date).sort().at(-1);
   // Whole UTC days keep both endpoints visible, including single-day studies.

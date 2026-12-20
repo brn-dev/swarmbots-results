@@ -2,7 +2,7 @@
 
 [Explore the results](https://brn-dev.github.io/swarmbots-results/) or download the data below. The [SwarmBots repository](https://github.com/brn-dev/swarmbots) contains the environments, learning algorithms and [evaluation protocol](https://github.com/brn-dev/swarmbots/blob/main/docs/benchmark_protocol.md).
 
-These preliminary experiments use training seeds 42, 43 and 44 with a target of 100 million environment steps per run. Each policy uses the 5M-2L preset with a 1M next-observation prediction budget. Three training seeds give a first indication of variability. They do not establish a reliable ranking.
+The alpha studies use training seeds 42, 43 and 44 with a target of 100 million environment steps per run. Each policy uses the 5M-2L preset with a 1M next-observation prediction budget. Three training seeds give a first indication of variability. They do not establish a reliable ranking.
 
 | Study | Dates (UTC) | Design | Policies | Scores | Data |
 | --- | --- | --- | ---: | --- | --- |
@@ -12,7 +12,17 @@ These preliminary experiments use training seeds 42, 43 and 44 with a target of 
 
 The mini benchmark used [ff55338a](https://github.com/brn-dev/swarmbots/tree/ff55338a2167e712e5d997c195e0e6e549044b2d). The discount study used a modified snapshot based on [7ac06498](https://github.com/brn-dev/swarmbots/tree/7ac06498dceaaf3cc5055785a7967342479ebfdc) with an additional privileged climb observation for the critic. The exact snapshot hash appears in each record. Compare discount factors within the second study. An apparent difference between studies can also reflect the change in critic inputs.
 
-## Reading the results
+## Master’s thesis
+
+The [historical study](https://brn-dev.github.io/swarmbots-results/#thesis) predates the alpha benchmark. **The two versions are not directly comparable.** The [version notes](https://brn-dev.github.io/swarmbots-results/#thesis/protocol) describe differences in the policies, simulator, rewards and evaluation procedures. The September 2026 entry in the timeline marks the [research archive release](https://github.com/brn-dev/msc-thesis-swarmbots-qcx-tmasac-nop-smb/blob/main/CITATION.cff).
+
+- [Published tables](data/thesis.csv) cover the [thesis](https://dominikbaron.eu/thesis/MSc%20Thesis.pdf#page=59), Tables 5.1–5.4, C.2–C.6 and the hard-wall training results in § C.3. The build checks the CSV against the [transcription](data/thesis-tables.json). Success is in percent and its population SD in percentage points.
+- [Training curves](https://brn-dev.github.io/swarmbots-results/thesis-curves.csv) cover 65 runs from Table 5.1. At each million transitions, each run contributes the mean of its last ten finite logged EMA values up to that point. The curves report means and population SDs across runs. The final means match Table 5.1. Two return SDs (PO Wall TMASAC and FindOpening TMASAC+sLSTM) are just below 0.095 in the logs and appear as 0.10 in the thesis.
+- The frozen evaluations used 69,120 episodes for transfer and 20,480 for disconnected starts. Success counts were checked against individual [evaluation records](https://github.com/brn-dev/msc-thesis-swarmbots-qcx-tmasac-nop-smb/tree/main/experiments). For the hard wall with connector control, the case files and thesis agree on 4,210 successes in 5,120 episodes. The archive’s separate global summary differs. One FindOpening transfer checkpoint has the filename `model_best.pt`.
+
+The [aggregation script](scripts/summarize_thesis.py) runs from the original training log root. Its output contains only group statistics. Each point in [the saved curves](data/thesis-curves.json) contains mean return, return SD, mean success and success SD, in that order. The build checks every endpoint against the printed table. The dashboard keeps these historical data separate from alpha action modes and training seeds.
+
+## Reading the alpha results
 
 The [benchmark timeline](https://brn-dev.github.io/swarmbots-results/#timeline) places experiments alongside selected changes and releases. The bars show each study’s date range, with markers for releases during that period. The transfer study uses the evaluation date because it reused existing policies.
 
@@ -90,6 +100,6 @@ The timeline automatically includes all studies and comparison changes. Use `mil
 
 The same build writes [timeline.json](https://brn-dev.github.io/swarmbots-results/timeline.json) for the project homepage. The feed contains `version` (currently `1`), `reviewed_on` and an `events` array, newest first. Each event has a UTC `date` (`YYYY-MM-DD`), `kind` (`study`, `release` or `change`), `title`, `detail`, absolute `url` and boolean `featured`.
 
-Studies use their first training date or, for re-evaluations, their first evaluation date. They include a `study` key and inclusive `end_date`. Releases include the `release` version and development milestones include the `commit` hash. By default, the feed features studies and releases. Set `featured` to `true` or `false` on an entry in `studies.json` or `changes.json` to override that choice. The complete timeline always includes every event.
+Alpha studies use their first training date or, for re-evaluations, their first evaluation date. The thesis uses its archive release date for both dates. Studies include a `study` key and inclusive `end_date`. Releases include the `release` version and development milestones include the `commit` hash. By default, the feed features studies and releases. Set `featured` to `true` or `false` on an entry in `studies.json` or `changes.json` to override that choice. The complete timeline always includes every event.
 
 The [Pages workflow](.github/workflows/pages.yml) validates pull requests and deploys the site on pushes to `main`. Select **GitHub Actions** as the source in [Pages settings](https://github.com/brn-dev/swarmbots-results/settings/pages).

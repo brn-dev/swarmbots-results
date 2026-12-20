@@ -46,12 +46,14 @@ function renderHistory() {
 
 function showPage() {
   const timeline = location.hash === "#timeline";
-  const selected = studies.find(item => "#" + item.key === location.hash) ?? studies[0];
+  const [route, section] = location.hash.split("/");
+  const selected = studies.find(item => "#" + item.key === route) ?? studies[0];
   const active = timeline ? "#timeline" : "#" + selected.key;
   const nav = $("studies");
   if (!nav.children.length) {
     nav.innerHTML = studies.map(s =>
-      '<a href="#' + s.key + '">' + esc(s.name) + '<small>' + dateRange(s) + '</small></a>'
+      '<a href="#' + s.key + '">' + esc(s.name) + '<small>' +
+      (s.archive_date ? "Sep 2026 · Pre-alpha" : dateRange(s)) + '</small></a>'
     ).join("") + '<a href="#timeline">Timeline</a>';
   }
   for (const tab of nav.children) {
@@ -60,12 +62,17 @@ function showPage() {
       if (nav.scrollWidth > nav.clientWidth) tab.scrollIntoView({block:"nearest", inline:"nearest"});
     } else tab.removeAttribute("aria-current");
   }
-  $("experiment").hidden = timeline;
+  $("experiment").hidden = timeline || active === "#thesis";
+  $("thesis").hidden = active !== "#thesis";
   $("chronology").hidden = !timeline;
   document.title = (timeline ? "Benchmark timeline" : selected.title) + " · SwarmBots";
   window.scrollTo(0, 0);
   if (timeline) {
     showTimeline();
+    return;
+  }
+  if (active === "#thesis") {
+    showThesis(selected, section);
     return;
   }
   if (study === selected) {
@@ -182,16 +189,23 @@ function renderDetail() {
 
 function renderChart(compare = false) {
   const target = $(compare ? "compare-plot" : "chart");
-  const width = target.clientWidth;
-  if (!width) return;
-  const height = 172, left = 39, right = width - 18, bottom = height - 23;
+  if (!target.clientWidth) return;
   const runs = compare ? study.rows.map(r => {
     const seeds = r.cells[task];
     const curve = seeds[0].curve.map((_, k) => seeds.every(s => s.curve[k]) ?
       [0,1].map(m => average(seeds.map(s => s.curve[k][m]))) : null);
     return {curve, seed:r.label};
   }) : row.cells[task];
+  drawTrainingPlot(target, $(compare ? "compare-label" : "chart-label").textContent, runs, metric,
+    study.window_steps, study.total_timesteps);
+}
+
+function drawTrainingPlot(target, label, runs, metric, stepSize, total, band = null) {
+  const width = target.clientWidth;
+  if (!width) return;
+  const height = band ? 225 : 172, left = 39, right = width - 18, bottom = height - 23;
   const points = runs.flatMap(r => r.curve.filter(Boolean).map(pair => pair[metric]));
+  if (band) points.push(...band.flat());
   if (!points.length) {
     target.textContent = "No recorded training windows.";
     return;
@@ -207,8 +221,13 @@ function renderChart(compare = false) {
     return '<line x1="' + left + '" x2="' + right + '" y1="' + y(val) + '" y2="' + y(val) +
       '" stroke="#e0e7e5"/><text text-anchor="end" x="' + (left-6) + '" y="' + (y(val)+4) +
       '">' + label + '</text><text x="' + x(t) + '" y="' + (height-3) + '" text-anchor="middle">' +
-      (t === 0 ? 0 : millions(study.total_timesteps * t)) + '</text>';
+      (t === 0 ? 0 : millions(total * t)) + '</text>';
   });
+  if (band) {
+    const edge = i => band.map((p,k) => x((k+1)/count) + "," + y(p[i]));
+    const polygon = [...edge(0), ...edge(1).reverse()].join(" ");
+    grid.push('<polygon points="' + polygon + '" fill="var(--seed0)" opacity=".15"/>');
+  }
   const paths = runs.map((run, i) => {
     const d = run.curve.map((point, k) => point ?
       (run.curve[k-1] ? "L" : "M") + x((k+1)/count) + " " + y(point[metric]) : "").join("");
@@ -221,7 +240,7 @@ function renderChart(compare = false) {
     '" visibility="hidden"/></svg><div class="tip" hidden></div>';
   target.tabIndex = 0;
   target.setAttribute("role", "slider");
-  target.setAttribute("aria-label", $(compare ? "compare-label" : "chart-label").textContent + " by training step");
+  target.setAttribute("aria-label", label + " by training step");
   target.setAttribute("aria-valuemin", "1");
   target.setAttribute("aria-valuemax", count);
   const tip = target.querySelector(".tip");
@@ -229,8 +248,9 @@ function renderChart(compare = false) {
   let k = count - 1;
   function show(index) {
     k = Math.min(count-1, Math.max(0, index));
-    const text = [millions((k+1)*study.window_steps) + " steps", ...runs.map(run =>
-      run.seed + " · " + (run.curve[k] ? valueLabel(run.curve[k][metric]) : "—"))];
+    const text = [millions((k+1)*stepSize) + " steps", ...runs.map(run =>
+      run.seed + " · " + (run.curve[k] ? run.curve[k][metric].toFixed(2) + (metric ? "%" : "") : "—") +
+      (run.spread ? " ± " + run.spread[k].toFixed(2) : ""))];
     target.setAttribute("aria-valuenow", k+1);
     target.setAttribute("aria-valuetext", text.join(", "));
     const pixel = x((k+1)/count);

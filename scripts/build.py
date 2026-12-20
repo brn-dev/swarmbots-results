@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 
 from export import MODES, SEEDS, WINDOW, Record, require
+from thesis import read_curves, read_thesis
 from transfer import read_transfer
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,6 +117,11 @@ def comparison_notes(history: Record, revision: str, tasks: set[str], completed:
 
 def read_study(config: Record, history: Record, refresh_csv: bool) -> Record:
     key = config["key"]
+    if key == "thesis":
+        tables = read_thesis(DATA, SITE, refresh_csv)
+        curves = read_curves(DATA, SITE, tables)
+        return {**config, "tables": tables, "curves": curves,
+                "first_date": config["archive_date"], "last_date": config["archive_date"]}
     if key == "transfer":
         data = read_transfer(DATA, SITE, refresh_csv)
         tasks = set(config["tasks"])
@@ -257,7 +263,7 @@ def timeline_feed(reviewed_on: str, events: list[Record], studies: list[Record])
 
 def build(refresh_csv: bool) -> None:
     SITE.mkdir(exist_ok=True)
-    for name in ("index.html", "styles.css", "dashboard.js", "timeline.js", "transfer.js", "swarmbots.svg"):
+    for name in ("index.html", "styles.css", "dashboard.js", "timeline.js", "transfer.js", "thesis.js", "swarmbots.svg"):
         shutil.copyfile(ROOT / "web" / name, SITE / name)
     configs = json.loads((DATA / "studies.json").read_text(encoding="utf-8"))
     history = json.loads((DATA / "changes.json").read_text(encoding="utf-8"))

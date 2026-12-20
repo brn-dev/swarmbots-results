@@ -105,6 +105,58 @@ summary {cursor:pointer; font-weight:600; padding:16px 0; font-size:14px}
 .notes p {color:var(--slate); margin-top:6px; overflow-wrap:anywhere}
 footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
 
+/* Pre-alpha experiments */
+.thesis-source,.thesis-warning,.thesis-method,.thesis-intro,.thesis-text p {color:var(--slate); font-size:14px}
+.thesis-source a {white-space:nowrap}
+.thesis-warning {margin-bottom:18px; padding:13px 17px; background:#fffaf4; border:1px solid #e8d9c9; border-radius:9px; color:#624d41}
+.thesis-warning strong {color:#814227}
+#thesis .downloads a:first-child {background:var(--green); color:white; border-color:var(--green)}
+#thesis .section-title span {font-size:13px; white-space:nowrap}
+#thesis .panels,.thesis-columns {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start}
+.thesis-columns>div {min-width:0}
+#thesis .panel+.panel,#thesis .panel+.thesis-columns,#thesis .thesis-columns+.panel,.thesis-method,.thesis-text h3:not(:first-child) {margin-top:16px}
+#thesis :is(.panels,.thesis-columns)>.panel {margin:0; align-self:stretch}
+.thesis-text p+p {margin-top:10px}
+.thesis-text h3 {margin-bottom:4px}
+.thesis-intro {margin:0 0 15px}
+#thesis-matrix {table-layout:fixed}
+#thesis-matrix thead th {text-align:center; color:var(--slate); padding-bottom:3px}
+#thesis-matrix th:first-child {text-align:left; width:30%}
+#thesis-matrix td {padding:0}
+#thesis .ramp {display:inline-block; margin:0 4px; vertical-align:middle}
+#thesis-plot {margin:10px 0 6px}
+#thesis-plot:focus-visible {outline:3px solid #337dc5}
+.archive-table {border-spacing:0; line-height:1.55}
+.archive-table :is(td,th) {border-bottom:1px solid var(--line); padding:9px 6px; text-align:right}
+.archive-table tbody tr:last-child>* {border:0}
+.archive-table td {white-space:nowrap}
+.archive-table th:first-child {text-align:left}
+.archive-table thead th,.archive-table td span,.archive-table small {color:var(--slate); font-size:12px}
+.archive-table td span {display:inline-block}
+.archive-table small {display:block; font-weight:400}
+@media(max-width:1150px) {
+  .top {gap:20px}
+  nav {gap:17px}
+  .thesis-columns {grid-template-columns:1fr}
+}
+@media(max-width:860px) {
+  #thesis .panels {grid-template-columns:1fr}
+  #thesis .switch,#thesis .downloads {flex-wrap:wrap}
+}
+@media(max-width:560px) {
+  #thesis .downloads {gap:6px}
+  #thesis .downloads a {padding:9px 8px; font-size:12px}
+  #thesis-sections button {flex:1 1 28%; white-space:nowrap}
+  #thesis .section-title {gap:6px; flex-wrap:wrap}
+  #thesis h2 {font-size:17px}
+  #thesis .tile {font-size:13px}
+  #thesis-matrix th {font-size:11px; overflow-wrap:anywhere}
+  #thesis .legend {gap:6px}
+  .archive-table td,.archive-table th {font-size:12px; padding:8px 4px}
+  .archive-table td span {display:block; font-size:11px}
+  .archive-table th:first-child {position:sticky; left:0; background:white}
+}
+
 /* Evaluation on fixed swarm sizes */
 #size-plot {position:relative; height:275px; margin-top:15px}
 #size-plot svg {fill:var(--slate); font:12px "Segoe UI",sans-serif; display:block}
@@ -219,7 +271,8 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
 @media(max-width:770px) {
   .heading {padding:21px 0 17px}
   .top {flex-wrap:wrap; gap:6px 20px; padding-top:12px}
-  nav {order:3; width:100%; height:54px; gap:20px}
+  nav {order:3; width:100%; height:auto; gap:0 15px; flex-wrap:wrap}
+  nav a {height:50px}
   #highlights,#reference {display:block; margin:4px 0 0 15px}
   .controls,#height {margin-left:0}
   .switch button {font-size:12px; padding:7px 10px}
@@ -235,6 +288,9 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
   .legend {gap:6px}
 }
 @media(max-width:560px) {
+  nav {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 6px}
+  nav a {height:auto; min-height:43px; white-space:normal; font-size:clamp(11px,3.3vw,14px)}
+  nav small {font-size:clamp(9px,2.6vw,11px)}
   .controls {display:grid; grid-template-columns:1fr}
   .switch button {flex:1}
   #height {display:flex; align-items:center; justify-content:space-between}
