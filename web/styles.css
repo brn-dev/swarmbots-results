@@ -14,13 +14,25 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,
 .wrap {width:min(1360px,94%); margin:auto}
 header {background:white; border-bottom:1px solid var(--line)}
 .top,nav,.brand,.controls,.downloads,.downloads a,.heading,.switch,.section-title,.legend,.chart-head,footer,#scale {display:flex; align-items:center}
-.top {min-height:68px; gap:48px}
+.top {min-height:68px; gap:38px}
 .brand {gap:9px; font-size:21px; color:var(--ink); letter-spacing:-.7px; font-weight:700}
-nav {align-self:stretch; gap:28px; min-width:0; overflow-x:auto; scrollbar-width:thin}
+nav {align-self:stretch; flex:1; min-width:0; max-width:880px}
 nav a,.external {color:var(--slate); font-weight:600; font-size:14px}
-nav a {height:100%; display:grid; align-content:center; border-block:3px solid transparent; white-space:nowrap}
+nav a {display:flex; align-items:center; justify-content:center; border-block:3px solid transparent; white-space:nowrap}
 nav small {color:var(--slate); font-size:11px; font-weight:400}
 nav a[aria-current] {color:var(--green); border-bottom-color:currentColor}
+nav a:hover {color:var(--green); text-decoration:none; background:#f4f8f7}
+nav :is(a,button):focus-visible {outline-offset:-3px}
+.timeline-link {align-self:stretch; gap:7px; padding:0 16px}
+#study-strip {display:flex; flex:1; min-width:0; align-self:stretch; align-items:center}
+#study-strip::before {content:""; width:1px; height:28px; background:var(--line)}
+#study-strip button {flex:none; display:grid; place-items:center; width:40px; height:44px; padding:0; border-radius:8px; color:var(--green)}
+#study-strip button:enabled:hover {background:#e9f2ef}
+#study-strip button:disabled {color:#b4c3bf; cursor:default}
+#study-list {display:flex; flex:1; position:relative; min-width:0; align-self:stretch; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x mandatory; overscroll-behavior-x:contain}
+#study-list::-webkit-scrollbar {display:none}
+#study-list a {flex:0 0 calc(100% / var(--visible,4)); min-width:0; padding:0 5px; flex-direction:column; scroll-snap-align:start}
+#study-list :is(span,small) {max-width:100%; overflow:hidden; text-overflow:ellipsis}
 .external {margin-left:auto; white-space:nowrap}
 .brand {flex-shrink:0}
 .brand img {color-scheme:light}
@@ -136,7 +148,6 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
 .archive-table small {display:block; font-weight:400}
 @media(max-width:1150px) {
   .top {gap:20px}
-  nav {gap:17px}
   .thesis-columns {grid-template-columns:1fr}
 }
 @media(max-width:860px) {
@@ -268,11 +279,13 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
   .heading {align-items:start; flex-direction:column}
   .controls {gap:10px}
 }
+@media(max-width:900px) {
+  .top {flex-wrap:wrap; gap:6px 20px; padding-top:12px}
+  nav {order:3; flex-basis:100%; min-height:54px}
+  .timeline-link {padding:0 12px 0 4px}
+}
 @media(max-width:770px) {
   .heading {padding:21px 0 17px}
-  .top {flex-wrap:wrap; gap:6px 20px; padding-top:12px}
-  nav {order:3; width:100%; height:auto; gap:0 15px; flex-wrap:wrap}
-  nav a {height:50px}
   #highlights,#reference {display:block; margin:4px 0 0 15px}
   .controls,#height {margin-left:0}
   .switch button {font-size:12px; padding:7px 10px}
@@ -288,9 +301,10 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
   .legend {gap:6px}
 }
 @media(max-width:560px) {
-  nav {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 6px}
-  nav a {height:auto; min-height:43px; white-space:normal; font-size:clamp(11px,3.3vw,14px)}
-  nav small {font-size:clamp(9px,2.6vw,11px)}
+  nav a {font-size:13px}
+  .timeline-link {gap:4px; padding:0 9px 0 0}
+  #study-list a {font-size:12px; padding:0 3px}
+  nav small {font-size:10px}
   .controls {display:grid; grid-template-columns:1fr}
   .switch button {flex:1}
   #height {display:flex; align-items:center; justify-content:space-between}
@@ -310,4 +324,7 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
   #scores b {display:inline; font-weight:600}
   .tile {font-size:clamp(10px,3vw,13px)}
   .tile span {font-size:10px}
+}
+@media(max-width:410px) {
+  .timeline-link svg {display:none}
 }

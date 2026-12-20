@@ -44,22 +44,61 @@ function renderHistory() {
   $("reviewed").textContent = "Reviewed " + utcDate.format(new Date(reviewed_on));
 }
 
+const newestFirstStudies = [...studies].sort((a, b) =>
+  b.first_date.localeCompare(a.first_date) || b.last_date.localeCompare(a.last_date));
+
+function initStudyNavigation() {
+  const strip = $("study-strip"), list = $("study-list");
+  const newer = $("newer-study"), older = $("older-study");
+  list.innerHTML = newestFirstStudies.map(s => {
+    const date = s.archive_date ? "Sep 2026 · Pre-alpha" : dateRange(s);
+    return '<a href="#' + s.key + '" title="' + esc(s.name + " · " + date) + '"><span>' +
+      esc(s.name) + '</span><small>' + esc(date) + '</small></a>';
+  }).join("");
+
+  function updateButtons() {
+    newer.disabled = list.scrollLeft <= 1;
+    older.disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+  }
+  function move(direction) {
+    list.scrollBy({
+      left: direction * list.firstElementChild.getBoundingClientRect().width,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+    });
+  }
+  newer.addEventListener("click", () => move(-1));
+  older.addEventListener("click", () => move(1));
+  list.addEventListener("scroll", updateButtons);
+  list.addEventListener("focusin", event => revealStudy(event.target.closest("a")));
+  new ResizeObserver(() => {
+    const minWidth = matchMedia("(max-width:560px)").matches ? 110 : 150;
+    const count = newestFirstStudies.length;
+    const fits = count <= 4 && strip.clientWidth >= count * minWidth + 1;
+    newer.hidden = older.hidden = fits;
+    const visible = fits ? count : Math.max(1, Math.min(4, Math.floor(list.clientWidth / minWidth)));
+    list.style.setProperty("--visible", visible);
+    revealStudy(list.querySelector("[aria-current]"));
+    updateButtons();
+  }).observe(strip);
+}
+
+function revealStudy(tab) {
+  if (!tab) return;
+  const list = $("study-list");
+  const end = tab.offsetLeft + tab.offsetWidth;
+  if (tab.offsetLeft < list.scrollLeft) list.scrollLeft = tab.offsetLeft;
+  else if (end > list.scrollLeft + list.clientWidth) list.scrollLeft = end - list.clientWidth;
+}
+
 function showPage() {
   const timeline = location.hash === "#timeline";
   const [route, section] = location.hash.split("/");
-  const selected = studies.find(item => "#" + item.key === route) ?? studies[0];
+  const selected = studies.find(item => "#" + item.key === route) ?? newestFirstStudies[0];
   const active = timeline ? "#timeline" : "#" + selected.key;
-  const nav = $("studies");
-  if (!nav.children.length) {
-    nav.innerHTML = studies.map(s =>
-      '<a href="#' + s.key + '">' + esc(s.name) + '<small>' +
-      (s.archive_date ? "Sep 2026 · Pre-alpha" : dateRange(s)) + '</small></a>'
-    ).join("") + '<a href="#timeline">Timeline</a>';
-  }
-  for (const tab of nav.children) {
+  for (const tab of $("studies").querySelectorAll("a")) {
     if (tab.hash === active) {
       tab.setAttribute("aria-current", "page");
-      if (nav.scrollWidth > nav.clientWidth) tab.scrollIntoView({block:"nearest", inline:"nearest"});
+      if (!timeline) revealStudy(tab);
     } else tab.removeAttribute("aria-current");
   }
   $("experiment").hidden = timeline || active === "#thesis";
@@ -329,6 +368,7 @@ for (const name of ["mode", "metric"]) {
 }
 $("wall").addEventListener("change", renderMatrix);
 window.addEventListener("hashchange", showPage);
+initStudyNavigation();
 showPage();
 new ResizeObserver(() => renderChart()).observe($("chart"));
 new ResizeObserver(() => renderChart(true)).observe($("compare-plot"));
