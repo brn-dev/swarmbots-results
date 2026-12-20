@@ -4,6 +4,10 @@ const eventTypes = {all: "All", change: "Changes", release: "Releases", study: "
 const sourceRepo = "https://github.com/brn-dev/swarmbots";
 let eventType = "all", newestFirst = true;
 
+function releaseLink(version, text) {
+  return '<a href="' + sourceRepo + '/blob/v' + version + '/CHANGELOG.md">' + text + ' ↗</a>';
+}
+
 function eventCard(event) {
   const {kind, date, commit, release} = event;
   const experiment = kind === "study" && studies.find(s => s.key === event.study);
@@ -22,13 +26,13 @@ function eventCard(event) {
     link = '<a href="#' + experiment.key + '">Open results →</a>';
   } else if (release) {
     label = "Release · " + release;
-    link = '<a href="' + sourceRepo + '/blob/v' + release + '/CHANGELOG.md">Release notes ↗</a>';
+    link = releaseLink(release, "Release notes");
   } else if (commit) {
     label = "Development";
     link = '<a href="' + sourceRepo + '/commit/' + commit + '">Commit ' + commit.slice(0, 8) + ' ↗</a>';
   } else {
     label = event.evidence;
-    link = event.released_in ? 'Released in ' + esc(event.released_in) : 'Unreleased';
+    link = event.released_in ? releaseLink(event.released_in, "Released in " + event.released_in) : "Unreleased";
     if (event.context) context = '<p class="event-context">' + esc(event.context) + '</p>';
   }
   return '<li class="event ' + kind + '">' +

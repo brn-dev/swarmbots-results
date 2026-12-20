@@ -215,8 +215,11 @@ def timeline_events(history: Record, studies: list[Record]) -> list[Record]:
         else:
             require(bool(re.fullmatch(r"[0-9a-f]{40,64}", item["commit"])), "Invalid commit")
             events.append({**item, "kind": "change"})
+    releases = {event["release"] for event in events if event["kind"] == "release"}
     for change in history["changes"]:
         require(bool(change.get("evidence")), "Explain the date of each development change")
+        if "released_in" in change:
+            require(change["released_in"] in releases, f"Unknown release {change['released_in']}")
         events.append({**change, "kind": "change"})
     keys = set()
     for study in studies:
@@ -249,9 +252,10 @@ def timeline_feed(reviewed_on: str, events: list[Record], studies: list[Record])
         else:
             source = event
             entry = {"title": event["title"], "detail": event["detail"], "url": RESULTS_URL + "#timeline"}
-            if kind == "release":
-                entry["release"] = event["release"]
-                entry["url"] = f"{SOURCE_URL}/blob/v{event['release']}/CHANGELOG.md"
+            if kind == "release" or "released_in" in event:
+                field = "release" if kind == "release" else "released_in"
+                entry[field] = event[field]
+                entry["url"] = f"{SOURCE_URL}/blob/v{event[field]}/CHANGELOG.md"
             elif "commit" in event:
                 entry["commit"] = event["commit"]
                 entry["url"] = f"{SOURCE_URL}/commit/{event['commit']}"

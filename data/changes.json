@@ -8,6 +8,7 @@
   "changes": [
     {
       "id": "wall-climb-flag",
+      "released_in": "0.1.0a5",
       "date": "2026-12-15",
       "evidence": "Training snapshot",
       "context": "Both conditions in the discount study used this input. The policies from the mini evaluation were trained without it.",
@@ -17,6 +18,7 @@
     },
     {
       "id": "gamma-099",
+      "released_in": "0.1.0a5",
       "date": "2026-12-19",
       "evidence": "Development review",
       "context": "The discount study specified γ separately for each condition. The new default matches the γ = 0.99 condition.",

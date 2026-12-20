@@ -115,6 +115,21 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(study["end_date"], self.study["last_date"])
         self.assertNotIn("rows", study)
 
+    def test_released_change_links_to_its_release_and_keeps_its_original_date(self) -> None:
+        change = self.history["changes"][0]
+        change.update(date="2026-12-01", released_in="0.1.0a4")
+        events = timeline_events(self.history, [])
+        release, entry, _ = timeline_feed(self.history["reviewed_on"], events, [])["events"]
+        self.assertEqual(entry["kind"], "change")
+        self.assertEqual(entry["date"], "2026-12-01")
+        self.assertEqual(entry["released_in"], release["release"])
+        self.assertEqual(entry["url"], release["url"])
+        self.assertNotIn("release", entry)
+
+        change["released_in"] = "0.1.0a5"
+        with self.assertRaisesRegex(ValueError, "Unknown release"):
+            timeline_events(self.history, [])
+
     def test_featured_overrides_require_booleans(self) -> None:
         self.history["changes"][0]["featured"] = True
         self.study["featured"] = False
