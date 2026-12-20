@@ -3,15 +3,15 @@
     "key": "mini",
     "name": "Mini benchmark",
     "title": "Policy comparison",
-    "description": "Eight methods across four tasks. Each score averages three training seeds at 5M-2L with γ = 0.995.",
-    "comparison": "Compare methods within each task at γ = 0.995. The wall change leaves FindOpening and the payload task unaffected. Repeating the payload runs requires their custom fixed orientation, observations and reward settings.",
-    "version_note": "The snapshot declares 0.1.0a3, but its simulator and learner code match the later 0.1.0a4 release. Use the linked commit for reproduction.",
+    "description": "The mini benchmark compares eight methods on four tasks using the 5M-2L model configuration and γ = 0.995. Each score is the mean across three training seeds.",
+    "comparison": "The study supports comparisons between methods within each task at γ = 0.995. The change to wall observations does not affect FindOpening or PayloadGoalSequence. Replication of the payload experiment requires the same initial orientation, observations and reward settings.",
+    "version_note": "The source snapshot specifies version 0.1.0a3. Its simulator and learning algorithms match those in release 0.1.0a4. The linked commit identifies the code used in the experiment.",
     "seeds": [42, 43, 44],
     "tasks": {
-      "SwarmBots-WallMixed-v0": ["WallMixed", "Mixed heights", "The wall is equally likely to be 30 or 40 cm high during training. Evaluation tests each height separately and gives them equal weight in the combined score."],
-      "SwarmBots-FindOpening-v0": ["FindOpening", "Hidden passage", "Discover a hidden opening in the wall and move the swarm through it."],
-      "SwarmBots-PayloadGoalSequence-v0": ["Payload sequence", "Fixed rotation", "Custom setup with a fixed starting orientation. Push one payload through three goals in order and hold it within 15 cm of each target for 0.5 s. The policy sees the goal displacement, payload velocity and inside-goal flag. Approach uses a pseudo-Huber potential with 0.5 m softness and half of each goal bonus rewards holding."],
-      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "Cross a hidden 30 cm wall under partial observability. This source snapshot omits the privileged climb observation later supplied to the critic in the discount study."]
+      "SwarmBots-WallMixed-v0": ["WallMixed", "Mixed heights", "Training sampled wall heights of 30 and 40 cm with equal probability. Evaluation measured performance at each height separately. The combined score assigns equal weight to both heights."],
+      "SwarmBots-FindOpening-v0": ["FindOpening", "Hidden passage", "The policy has no direct observation of the opening’s location. Success requires all robots to pass through the opening."],
+      "SwarmBots-PayloadGoalSequence-v0": ["Payload sequence", "Fixed initial orientation", "The initial orientation of the swarm was fixed. The swarm must move one payload to three targets in sequence. The payload centre must remain within 15 cm of each target for 0.5 s. The policy observes the displacement from the payload to the current target, payload velocity and a binary indicator of whether the payload is within the target radius. The approach reward uses a pseudo-Huber potential with a scale of 0.5 m. Holding the payload within the target radius accounts for half of each goal bonus."],
+      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "The swarm must cross a 30 cm wall. The policy does not directly observe the wall’s position. The critic did not receive the additional climb indicator used in the discount study."]
     },
     "rows": [
       ["MAPPO", "mappo__deepset_critic", "5M-2L NOP1M", 0.995],
@@ -28,11 +28,11 @@
     "key": "discount",
     "name": "Discount study",
     "title": "TMASAC discount factor",
-    "description": "TMASAC on PO Wall Medium with two discount factors, three training seeds each and the same 5M-2L model.",
-    "comparison": "The γ = 0.99 group matches the reviewed default. Both groups already used the climb flag. Compare them here to study the discount factor. The earlier mini benchmark used a different critic input, even at γ = 0.995.",
+    "description": "The study compares γ = 0.99 and γ = 0.995 for TMASAC on PO Wall Medium. Both conditions used the 5M-2L model configuration and three training seeds.",
+    "comparison": "Both conditions included the climb indicator in the critic’s observations. The mini benchmark omitted this input. Comparisons across studies therefore cannot isolate the effect of γ. The γ = 0.99 condition matches the default at the time of review.",
     "seeds": [42, 43, 44],
     "tasks": {
-      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "Cross a hidden 30 cm wall. The actor has partial observations. The privileged climb observation is available only to the critic during training. Both settings use the same modified source snapshot."]
+      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "The swarm must cross a 30 cm wall. The policy does not directly observe the wall’s position. Only the critic received the climb indicator during training. Both conditions used the same modified source snapshot."]
     },
     "rows": [
       ["5M · γ = 0.990", "tmasac", "5M-2L NOP1M", 0.99],
@@ -43,8 +43,8 @@
     "key": "transfer",
     "name": "Zero-shot transfer",
     "title": "Swarm size and action sampling",
-    "description": "Six TMASAC policies with sLSTM memory were trained with four or five robots for the mini benchmark. We tested them with two to ten robots without further training. From each start, the same policy ran once with deterministic actions and once with sampled actions.",
-    "comparison": "Compare the two action modes within a task and swarm size. The starting configurations, episode limits and policies differ from the thesis experiment.",
+    "description": "The study compares deterministic and stochastic actions for six TMASAC policies with sLSTM memory from the mini benchmark. Training used four or five robots. Evaluation used two to ten robots under matched initial conditions, without further training.",
+    "comparison": "The comparison of action modes holds task and swarm size constant. The initial configurations, episode limits and policies differ from those in the thesis experiment.",
     "tasks": {
       "SwarmBots-FindOpening-v0": ["FindOpening"],
       "SwarmBots-POWallMedium-v0": ["PO Wall Medium"]

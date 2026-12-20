@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SwarmBots results</title>
   <link rel="icon" href="swarmbots.svg" type="image/svg+xml">
-  <meta name="description" content="Compare SwarmBots policies across training seeds, tasks and evaluation modes. Download the scores and per-episode data.">
+  <meta name="description" content="SwarmBots evaluation results by task, training seed and action mode, with training curves and episode-level data.">
   <link rel="stylesheet" href="styles.css">
   <script src="studies.js" defer></script>
   <script src="timeline.js" defer></script>
@@ -59,13 +59,13 @@
         </select>
       </label>
     </div>
-    <noscript>Enable JavaScript to explore the results, or download the <a href="mini.csv">benchmark CSV</a>.</noscript>
+    <noscript>The interactive results require JavaScript. The <a href="mini.csv">mini benchmark scores</a> are available as a CSV file.</noscript>
     <div class="panels" id="training">
       <section class="matrix panel">
         <div class="section-title"><h2>Final evaluation</h2><span id="runs"></span></div>
         <div class="scroll"><table id="scores" aria-label="Final scores by method and task"></table></div>
         <div class="legend"><span id="scale"></span><span>Mean ± SD across training seeds</span></div>
-        <p id="hint">Select a score to inspect its training curves and individual seeds.</p>
+        <p id="hint">Selecting a score displays the corresponding training curves and results by training seed.</p>
         <div id="comparison" hidden>
           <h3 id="compare-label"></h3>
           <div id="compare-plot"></div>
@@ -86,14 +86,14 @@
           <div class="section-title"><h2 id="size-title"></h2><span>Mean across 3 training seeds</span></div>
           <div class="size-key"><b class="det">Deterministic</b><b class="sto">Stochastic</b><span>Training sizes</span></div>
           <div id="size-plot" role="group" aria-label="Select number of robots"></div>
-          <p class="size-note">Select the number of robots to compare individual policies on the same starts.</p>
+          <p class="size-note">Results by training seed and paired outcomes are shown for the selected swarm size.</p>
         </section>
         <section class="panel" id="size-detail" aria-live="polite"></section>
       </div>
       <section class="panel" id="size-table"></section>
     </div>
     <details id="protocol">
-      <summary>Experiment setup and evaluation protocol</summary>
+      <summary>Experimental design and evaluation protocol</summary>
       <div class="notes" id="notes"></div>
     </details>
   </main>
@@ -116,11 +116,11 @@
         <ol id="events"></ol>
       </section>
       <aside class="panel windows" aria-labelledby="window-title">
-        <h2 id="window-title">Study windows</h2>
-        <p>Dates are in UTC. Studies using existing checkpoints show the evaluation dates.</p>
+        <h2 id="window-title">Study periods</h2>
+        <p>Dates are reported in UTC. For studies of previously trained policies, the dates refer to evaluation only.</p>
         <div id="windows"></div>
-        <h3>Reading the dates</h3>
-        <p>Training studies start with the first recorded training window. Release dates follow the changelog. A review date records when a change was verified in development.</p>
+        <h3>Date definitions</h3>
+        <p>The start date of each training study is the date of its first recorded training window. Release dates follow the changelog. Review dates indicate when a change was verified in the development version.</p>
       </aside>
     </div>
   </main>

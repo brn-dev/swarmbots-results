@@ -37,7 +37,7 @@ function renderHistory() {
     const tasks = change.tasks.map(id => study.tasks[id][0]).join(" and ");
     return [change.title + (tasks ? " · " + tasks : ""), change.detail];
   });
-  sections.push(["What you can compare", study.comparison]);
+  sections.push(["Scope of comparison", study.comparison]);
   $("differences").innerHTML = sections.map(([title, detail]) =>
     "<section><h3>" + esc(title) + "</h3><p>" + esc(detail) + "</p></section>").join("");
   $("reference").textContent = reference;
@@ -89,7 +89,7 @@ function showPage() {
     return;
   }
   const count = study.seeds.length * study.rows.length * Object.keys(study.tasks).length;
-  $("runs").textContent = count + " runs · " + millions(study.total_timesteps) + " steps each";
+  $("runs").textContent = count + " runs · " + millions(study.total_timesteps) + " steps per run (target)";
   renderNotes();
   renderMatrix();
 }
@@ -168,8 +168,8 @@ function renderDetail() {
     fmt(episodes) + ' ' + mode + ' episodes per policy</p>';
   $("chart-label").textContent = metric ? "Training success" : "Training return";
   $("step").textContent = millions(study.window_steps) + "-step bins";
-  $("chart-note").textContent = "Sampled training episodes" + (wall ? " at both heights" : "") +
-    ". Evaluation controls affect final scores only.";
+  $("chart-note").textContent = "The curves summarize training episodes" + (wall ? " at both wall heights" : "") +
+    ". The evaluation settings apply only to the final scores.";
   $("seeds").innerHTML =
     '<table aria-label="Final evaluation by training seed"><thead><tr><th>Training seed</th>' +
     '<th>Success</th><th>Return</th></tr></thead><tbody>' + runs.map((run, i) => {
@@ -265,20 +265,20 @@ function renderNotes() {
   const models = [...new Set(study.rows.map(r => r.model))].join(", ");
   const gammas = [...new Set(study.rows.map(r => r.gamma))].join(", ");
   const setup = [
-    ["Training", models + " with γ = " + gammas + ". Seeds " + study.seeds.join(", ") +
-      ", " + fmt(study.num_envs) + " parallel worlds and a " + millions(study.total_timesteps) +
-      "-step target. Batches can overshoot the target slightly. Curves group recorded windows by their final step up to the target, weighting each by its episode count."],
-    ["Evaluation", "Each final checkpoint runs 256 first episodes for each seed from 1000 to 1004 per action mode and test case. Scores show the mean and population SD across separately trained policies. Success deviations are in percentage points. Return scales differ by task."],
+    ["Training", "Training used the " + models + " configuration with γ = " + gammas + ", seeds " + study.seeds.join(", ") +
+      ", " + fmt(study.num_envs) + " parallel environments and a " + millions(study.total_timesteps) +
+      "-step target per run. The final batch may exceed the target. Training curves group windows by their final step and weight them by episode count. Windows ending after the target are excluded."],
+    ["Evaluation", "Evaluation used seeds 1000–1004. For each combination of final checkpoint, action mode, test case and seed, the sample included the first episode from each of 256 parallel environments. Scores are means and population standard deviations across training seeds. Standard deviations of success rates are expressed in percentage points. Return scales differ by task."],
     ...Object.entries(study.tasks).map(([id, [label, _, note]]) =>
-      [label + " · " + study.settings[id].maturity, note + " Episode limit of " +
+      [label + " · " + study.settings[id].maturity, note + " The episode limit was " +
       fmt(study.settings[id].episode_length) + " steps."]),
     ["Source snapshot", (study.version_note ?? ("The source declares version " + study.source_version + ".")) + " " +
       (study.source_version !== study.runtime.packages.swarmbots ?
         "The installed distribution reported " + study.runtime.packages.swarmbots +
-        ". Use the source snapshot to identify the code that ran. " : "") +
-      study.source_revision + ". Source SHA-256 " + study.source_sha256 +
+        ". " : "") +
+      "Source revision " + study.source_revision + ". Source SHA-256 " + study.source_sha256 +
       ". The ZIP includes checkpoint hashes and scenario settings."],
-    ["Compute", study.runtime.gpu + " · CUDA " + study.runtime.cuda_runtime +
+    ["Computing environment", study.runtime.gpu + " · CUDA " + study.runtime.cuda_runtime +
       " · driver " + study.driver + " · PyTorch " + study.runtime.packages.torch +
       " · MuJoCo " + study.runtime.packages.mujoco + (study.mps ? " · NVIDIA MPS" : "")]
   ];
