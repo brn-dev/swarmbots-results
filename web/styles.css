@@ -23,7 +23,16 @@ nav small {color:var(--slate); font-size:11px; font-weight:400}
 nav a[aria-current] {color:var(--green); border-bottom-color:currentColor}
 nav a:hover {color:var(--green); text-decoration:none; background:#f4f8f7}
 nav :is(a,button):focus-visible {outline-offset:-3px}
-.timeline-link {align-self:stretch; gap:7px; padding:0 16px}
+.timeline-link {
+  flex:none; gap:8px; min-height:42px; margin-right:18px; padding:0 16px;
+  font-size:15px; font-weight:700; color:#0a5146;
+  border:1px solid #79b4a5; border-radius:9px; background:#daf1e9;
+}
+.timeline-link svg {width:20px; height:20px}
+.timeline-link:hover {background:#c2e8dd; border-color:var(--green)}
+.timeline-link[aria-current] {background:var(--green); color:white; border-color:var(--green)}
+.timeline-link[aria-current]:hover {background:#0b4d43}
+nav .timeline-link:focus-visible {outline-offset:2px}
 #study-strip {display:flex; flex:1; min-width:0; align-self:stretch; align-items:center}
 #study-strip::before {content:""; width:1px; height:28px; background:var(--line)}
 #study-strip button {flex:none; display:grid; place-items:center; width:40px; height:44px; padding:0; border-radius:8px; color:var(--green)}
@@ -282,7 +291,7 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
 @media(max-width:900px) {
   .top {flex-wrap:wrap; gap:6px 20px; padding-top:12px}
   nav {order:3; flex-basis:100%; min-height:54px}
-  .timeline-link {padding:0 12px 0 4px}
+  .timeline-link {margin-right:12px; padding:0 12px; font-size:14px}
 }
 @media(max-width:770px) {
   .heading {padding:21px 0 17px}
@@ -302,7 +311,9 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
 }
 @media(max-width:560px) {
   nav a {font-size:13px}
-  .timeline-link {gap:4px; padding:0 9px 0 0}
+  .timeline-link {gap:5px; padding:0 7px; margin-right:5px; min-height:38px; font-size:13px}
+  .timeline-link svg {width:16px; height:16px}
+  #study-strip::before {display:none}
   #study-list a {font-size:12px; padding:0 3px}
   nav small {font-size:10px}
   .controls {display:grid; grid-template-columns:1fr}
@@ -325,6 +336,7 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
   .tile {font-size:clamp(10px,3vw,13px)}
   .tile span {font-size:10px}
 }
-@media(max-width:410px) {
+@media(max-width:430px) {
+  .timeline-link {padding:0 6px; margin-right:0}
   .timeline-link svg {display:none}
 }
