@@ -1,10 +1,10 @@
 [
   {
     "key": "mini",
-    "name": "Mini benchmark",
+    "name": "Mini eval",
     "title": "Policy comparison",
-    "description": "The mini benchmark compares eight methods on four tasks using the 5M-2L model configuration and γ = 0.995. Each score is the mean across three training seeds.",
-    "comparison": "The study supports comparisons between methods within each task at γ = 0.995. The change to wall observations does not affect FindOpening or PayloadGoalSequence. Replication of the payload experiment requires the same initial orientation, observations and reward settings.",
+    "description": "This evaluation compares eight methods on four tasks using the 5M-2L model configuration and γ = 0.995. Each score is the mean across three training seeds.",
+    "comparison": "The study compares methods within each task at γ = 0.995. MAPPO and MAT used separate encoders. MAT-QCX used one decoder block, whereas the fixed-size preset in 0.1.0a5 uses two. The change to wall observations does not affect FindOpening or PayloadGoalSequence. Replication of the payload experiment requires the same initial orientation, observations and reward settings.",
     "version_note": "The source snapshot specifies version 0.1.0a3. Its simulator and learning algorithms match those in release 0.1.0a4. The linked commit identifies the code used in the experiment.",
     "seeds": [42, 43, 44],
     "tasks": {
@@ -29,7 +29,7 @@
     "name": "Discount study",
     "title": "TMASAC discount factor",
     "description": "The study compares γ = 0.99 and γ = 0.995 for TMASAC on PO Wall Medium. Both conditions used the 5M-2L model configuration and three training seeds.",
-    "comparison": "Both conditions included the climb indicator in the critic’s observations. The mini benchmark omitted this input. Comparisons across studies therefore cannot isolate the effect of γ. The γ = 0.99 condition matches the default at the time of review.",
+    "comparison": "Both conditions included the climb indicator in the critic’s observations. The mini evaluation omitted this input. Comparisons across studies therefore cannot isolate the effect of γ. The γ = 0.99 condition matches the default at the time of review.",
     "seeds": [42, 43, 44],
     "tasks": {
       "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "The swarm must cross a 30 cm wall. The policy does not directly observe the wall’s position. Only the critic received the climb indicator during training. Both conditions used the same modified source snapshot."]
@@ -43,7 +43,7 @@
     "key": "transfer",
     "name": "Zero-shot transfer",
     "title": "Swarm size and action sampling",
-    "description": "The study compares deterministic and stochastic actions for six TMASAC policies with sLSTM memory from the mini benchmark. Training used four or five robots. Evaluation used two to ten robots under matched initial conditions, without further training.",
+    "description": "The study compares deterministic and stochastic actions for six TMASAC policies with sLSTM memory from the mini evaluation. Training used four or five robots. Evaluation used two to ten robots under matched initial conditions, without further training.",
     "comparison": "The comparison of action modes holds task and swarm size constant. The initial configurations, episode limits and policies differ from those in the thesis experiment.",
     "tasks": {
       "SwarmBots-FindOpening-v0": ["FindOpening"],

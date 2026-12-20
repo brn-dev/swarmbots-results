@@ -82,7 +82,7 @@ class TimelineTests(unittest.TestCase):
         }
         self.study = {
             "key": "mini",
-            "name": "Mini benchmark",
+            "name": "Mini eval",
             "description": "Training at γ = 0.995",
             "first_date": "2026-11-24",
             "last_date": "2026-12-17",

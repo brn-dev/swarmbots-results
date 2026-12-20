@@ -1,6 +1,6 @@
 {
-  "reviewed_on": "2026-12-19",
-  "reference": "Unreleased defaults after 0.1.0a4",
+  "reviewed_on": "2026-12-20",
+  "reference": "SwarmBots 0.1.0a5",
   "included_changes": {
     "ff55338a2167e712e5d997c195e0e6e549044b2d": [],
     "7ac06498dceaaf3cc5055785a7967342479ebfdc+worktree.bab1d02f5ff2": ["wall-climb-flag"]
@@ -10,7 +10,7 @@
       "id": "wall-climb-flag",
       "date": "2026-12-15",
       "evidence": "Training snapshot",
-      "context": "Both conditions in the discount study used this input. The policies from the mini benchmark were trained without it.",
+      "context": "Both conditions in the discount study used this input. The policies from the mini evaluation were trained without it.",
       "title": "Additional critic observation for wall tasks",
       "tasks": ["SwarmBots-WallMixed-v0", "SwarmBots-POWallMedium-v0", "SwarmBots-POWallHard-v0", "SwarmBots-WallMedium-v0", "SwarmBots-WallHard-v0"],
       "detail": "A binary indicator records whether each robot has crossed the centre of the wall and is no longer eligible for the climb reward. The additional input changes the critic’s input dimension and affects checkpoint compatibility. Actor observations and scoring are unchanged."
@@ -47,7 +47,7 @@
       "date": "2026-10-05",
       "commit": "5705d99930f0ab41c089a85b53769cd17e10bb3f",
       "title": "Additional off-policy baselines",
-      "detail": "The development version added MADDPG, MATD3, MASAC and transformer TD3. The mini benchmark evaluated MATD3 and MASAC with Deep Set critics."
+      "detail": "The development version added MADDPG, MATD3, MASAC and transformer TD3. In the mini evaluation, MATD3 and MASAC used Deep Set critics."
     },
     {
       "date": "2026-10-16",
@@ -59,7 +59,7 @@
       "date": "2026-11-04",
       "commit": "a65b3756cfe9c9a57a45ce78e54569fff166707a",
       "title": "Default γ 0.99 → 0.995",
-      "detail": "The higher discount factor increased the weight of future rewards. All eight methods in the mini benchmark used this value."
+      "detail": "The higher discount factor increased the weight of future rewards. All eight methods in the mini evaluation used this value."
     },
     {
       "date": "2026-11-14",
@@ -71,7 +71,7 @@
       "date": "2026-11-21",
       "commit": "830adcd09d0aa56589f1ec8bdf1b685d6f1c3842",
       "title": "Sequential delivery in PayloadGoalSequence",
-      "detail": "The swarm must hold a single payload at each target in sequence. The mini benchmark used a fixed initial swarm orientation."
+      "detail": "The swarm must hold a single payload at each target in sequence. The mini evaluation used a fixed initial swarm orientation."
     },
     {
       "date": "2026-11-23",
@@ -83,7 +83,13 @@
       "date": "2026-12-09",
       "release": "0.1.0a4",
       "title": "Variable wall heights and single-payload tasks",
-      "detail": "The release added WallMixed, PayloadGoal and PayloadGoalSequence and revised the settling procedure at reset and the wall rewards. The mini benchmark retained its original source snapshot, which already included these simulator and training changes."
+      "detail": "The release added WallMixed, PayloadGoal and PayloadGoalSequence and revised the settling procedure at reset and the wall rewards. The mini evaluation retained its original source snapshot, which already included these simulator and training changes."
+    },
+    {
+      "date": "2026-12-20",
+      "release": "0.1.0a5",
+      "title": "Shared encoders and a second MAT-QCX decoder block",
+      "detail": "MAPPO, MAT-IND and MAT-QCX gained optional shared encoders. Fixed-size feed-forward MAT-QCX now uses two decoder blocks. This release also sets the default discount to 0.99 and adds the climb indicator to the critic on wall tasks with climb rewards."
     }
   ]
 }
