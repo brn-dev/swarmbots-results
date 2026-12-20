@@ -82,7 +82,7 @@
     {
       "date": "2026-12-09",
       "release": "0.1.0a4",
-      "title": "Expansion to 18 benchmark tasks",
+      "title": "Variable wall heights and single-payload tasks",
       "detail": "The release added WallMixed, PayloadGoal and PayloadGoalSequence and revised the settling procedure at reset and the wall rewards. The mini benchmark retained its original source snapshot, which already included these simulator and training changes."
     }
   ]
