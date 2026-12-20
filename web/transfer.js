@@ -56,7 +56,7 @@ function renderTransfer() {
     '<div class="scroll" tabindex="0"><table><thead><tr><th scope="col">Robots</th><th scope="col">Deterministic</th>' +
     '<th scope="col">Stochastic</th><th scope="col">Change</th><th scope="col">Only deterministic<br>succeeded</th>' +
     '<th scope="col">Only stochastic<br>succeeded</th></tr></thead><tbody>' + rows.join("") + '</tbody></table></div>' +
-    '<p class="size-note">The last two columns count pairs in which only one mode succeeded. Each row covers ' +
+    '<p class="size-note">Each row covers ' +
     fmt(study.seeds.length * study.episodes_per_seed) + ' matched pairs.</p>';
   drawTransferPlot();
 }
@@ -112,9 +112,7 @@ function selectTransferSize(size) {
   for (const row of $("size-table").querySelectorAll("tbody tr")) {
     row.classList.toggle("selected", Number(row.dataset.units) === size);
   }
-  const total = study.seeds.length * study.episodes_per_seed;
   const counts = point.paired;
-  const changed = counts.deterministic_only + counts.stochastic_only;
   const pairs = [
     ["Both succeeded", counts.both], ["Only deterministic", counts.deterministic_only],
     ["Only stochastic", counts.stochastic_only], ["Neither succeeded", counts.neither],
@@ -133,8 +131,7 @@ function selectTransferSize(size) {
     '<tbody>' + point.runs.map(r => scoreRow(r.seed, r)).join("") + scoreRow("Mean", point) + '</tbody></table>' +
     '<h3>Paired outcomes</h3><dl>' + pairs.map(([label, value]) =>
       '<div><dt>' + label + '</dt><dd>' + fmt(value) + '</dd></div>').join("") +
-    '</dl><p class="size-note">Exactly one mode succeeded in ' + fmt(changed) + ' of ' + fmt(total) +
-    ' pairs (' + (100 * changed / total).toFixed(1) + '%).</p>';
+    '</dl>';
 }
 
 document.getElementById("size-tasks").addEventListener("click", event => {
