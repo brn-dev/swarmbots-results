@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build import aggregate, comparison_notes, timeline_events, timeline_feed
+from build import DATA, aggregate, comparison_notes, research_notes, timeline_events, timeline_feed
 from export import WINDOW, Record, curve, utc_date, verify_score
 
 
@@ -156,6 +156,35 @@ class TimelineTests(unittest.TestCase):
             timeline_events(self.history, [{**self.study, "key": "timeline"}])
         with self.assertRaisesRegex(ValueError, "duplicate"):
             timeline_events(self.history, [self.study, self.study])
+
+
+class ResearchNoteTests(unittest.TestCase):
+    def setUp(self) -> None:
+        notes = json.loads((DATA / "notes.json").read_text(encoding="utf-8"))
+        self.note = next(n for n in notes if n["key"] == "ppo-model-size")
+
+    def test_published_ratios_and_seed_comparisons(self) -> None:
+        rows = research_notes([self.note], {"mini"})[0]["kl"]
+        for row in rows:
+            self.assertTrue(all(b > a for a, b in zip(row["small"], row["large"], strict=True)))
+        self.assertEqual([round(sum(row["large"]) / sum(row["small"]), 2) for row in rows], [2.45, 2.08, 2.32])
+
+    def test_revision_keeps_original_position_and_new_notes_can_omit_kl(self) -> None:
+        first = {**self.note, "key": "older", "date": "2026-12-01", "updated": "2026-12-28"}
+        second = {**self.note, "key": "newer", "date": "2026-12-02"}
+        result = research_notes([first, second], {"mini"})
+        self.assertEqual([n["key"] for n in result], ["newer", "older"])
+        self.assertNotIn("kl", result[0])
+
+    def test_ambiguous_routes_and_broken_references_are_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Reserved"):
+            timeline_events({"milestones": [], "changes": []}, [{"key": "research"}])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            research_notes([self.note, self.note], {"mini"})
+        with self.assertRaisesRegex(ValueError, "Unknown related"):
+            research_notes([self.note], set())
+        with self.assertRaisesRegex(ValueError, "predates"):
+            research_notes([{**self.note, "updated": "2000-01-01"}], {"mini"})
 
 
 class EvaluationTests(unittest.TestCase):

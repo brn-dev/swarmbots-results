@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="studies.js" defer></script>
   <script src="timeline.js" defer></script>
+  <script src="research.js" defer></script>
   <script src="transfer.js" defer></script>
   <script src="thesis.js" defer></script>
   <script src="dashboard.js" defer></script>
@@ -20,12 +21,18 @@
         <img src="swarmbots.svg" alt="" width="38" height="38">
         SwarmBots
       </a>
-      <nav id="studies" aria-label="Results and history">
-        <a class="timeline-link" href="#timeline">
+      <nav id="studies" aria-label="Results, history and research notes">
+        <a class="section-link" href="#timeline">
           <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M2 4v5h5M2.4 9a7.7 7.7 0 1 1 1.4 5.6M10 5.7V10l3 2"/>
           </svg>
           Timeline
+        </a>
+        <a class="section-link" href="#research">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h4"/>
+          </svg>
+          Research notes
         </a>
         <div id="study-strip">
           <button type="button" id="newer-study" aria-label="Show newer experiments" aria-controls="study-list" hidden>
@@ -146,6 +153,67 @@
       </div>
     </div>
     <div id="thesis-content"></div>
+  </main>
+  <main class="wrap" id="research-page" hidden>
+    <article aria-labelledby="research-title">
+      <div class="heading">
+        <div>
+          <p class="eyebrow">Research notes</p>
+          <h1 id="research-title"></h1>
+          <div id="note-meta"></div>
+        </div>
+        <div class="downloads">
+          <a id="note-csv" download>Measurements CSV ↓</a>
+          <a id="note-script" download>Python script ↓</a>
+        </div>
+      </div>
+      <div class="research-layout">
+        <div class="panel findings">
+          <p id="observation"></p>
+          <section id="kl-results" aria-labelledby="kl-heading" hidden>
+            <div class="section-title">
+              <h2 id="kl-heading">Mean KL divergence <small>(× 10⁻⁵)</small></h2>
+              <div class="seed-picker">
+                <span>Training seed</span>
+                <div class="switch" id="kl-seed" role="group" aria-label="Training seed">
+                  <button type="button" aria-pressed="true">Mean</button>
+                  <button type="button" aria-pressed="false">42</button>
+                  <button type="button" aria-pressed="false">43</button>
+                  <button type="button" aria-pressed="false">44</button>
+                </div>
+              </div>
+            </div>
+            <table aria-labelledby="kl-heading" aria-describedby="kl-caption">
+              <thead><tr>
+                <th scope="col">Method</th><th scope="col">2.5M</th><th scope="col">5M</th><th scope="col">5M / 2.5M</th>
+              </tr></thead>
+              <tbody id="kl-means"></tbody>
+            </table>
+            <p id="kl-caption" role="status"></p>
+          </section>
+          <p id="evidence"></p>
+          <h2>Interpretation</h2>
+          <p id="interpretation"></p>
+          <h2>Limitations</h2>
+          <p id="limitations"></p>
+          <details id="measurement">
+            <summary>Measurement and aggregation</summary>
+            <div id="method-text"></div>
+          </details>
+        </div>
+        <aside>
+          <section class="panel setup">
+            <h2>Experimental setup</h2>
+            <dl id="note-setup"></dl>
+            <div id="note-related"></div>
+          </section>
+          <section class="panel" id="more-notes" hidden>
+            <h2>Other research notes</h2>
+            <ul id="note-links"></ul>
+          </section>
+        </aside>
+      </div>
+    </article>
   </main>
   <main class="wrap" id="chronology" hidden>
     <div class="heading">

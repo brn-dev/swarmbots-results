@@ -93,19 +93,25 @@ function revealStudy(tab) {
 function showPage() {
   const timeline = location.hash === "#timeline";
   const [route, section] = location.hash.split("/");
+  const research = route === "#research";
   const selected = studies.find(item => "#" + item.key === route) ?? newestFirstStudies[0];
-  const active = timeline ? "#timeline" : "#" + selected.key;
+  const active = timeline || research ? route : "#" + selected.key;
   for (const tab of $("studies").querySelectorAll("a")) {
     if (tab.hash === active) {
       tab.setAttribute("aria-current", "page");
-      if (!timeline) revealStudy(tab);
+      if (tab.parentElement === $("study-list")) revealStudy(tab);
     } else tab.removeAttribute("aria-current");
   }
-  $("experiment").hidden = timeline || active === "#thesis";
+  $("experiment").hidden = timeline || research || active === "#thesis";
   $("thesis").hidden = active !== "#thesis";
+  $("research-page").hidden = !research;
   $("chronology").hidden = !timeline;
-  document.title = (timeline ? "Benchmark timeline" : selected.title) + " · SwarmBots";
   window.scrollTo(0, 0);
+  if (research) {
+    showResearchNote(section);
+    return;
+  }
+  document.title = (timeline ? "Benchmark timeline" : selected.title) + " · SwarmBots";
   if (timeline) {
     showTimeline();
     return;

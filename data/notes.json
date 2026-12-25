@@ -1,0 +1,35 @@
+[
+  {
+    "key": "ppo-model-size",
+    "title": "Model size and KL divergence in PPO",
+    "date": "2026-12-25",
+    "status": "Preliminary",
+    "version": "0.1.0a5",
+    "revision": "385be528eccd77bbb8cd075ab8979bc4bc1f12e5",
+    "observation": "On PO Wall Medium, mean per-agent KL divergence after the first optimizer step of each rollout was 2.08 to 2.45 times as high for the 5M models as for the 2.5M models. Both sizes used a fixed learning rate of 5 × 10⁻⁵.",
+    "evidence": "The 5M preset had a higher mean in all nine combinations of architecture and training seed. It also had a higher estimate in 69 of 72 comparisons at the same rollout index.",
+    "interpretation": "At the same learning rate, the larger models made greater changes to the action distribution. A follow-up comparison could adjust the learning rate for each model size to match the initial KL divergence.",
+    "limitations": "The comparison covers the first eight rollouts of training. The next-observation predictor also grew from 0.75M to 1M parameters. These measurements cannot isolate the effect of policy size or predict final task success.",
+    "setup": {
+      "Task": "PO Wall Medium",
+      "Actor and critic": "Shared encoder",
+      "Training seeds": "42, 43, 44",
+      "Learning rate": "5 × 10⁻⁵, fixed",
+      "Discount factor": "0.99",
+      "Parallel environments": "1,024",
+      "Steps per rollout": "4,096",
+      "Steps per run": "32,768",
+      "GPU": "RTX 5070 Ti"
+    },
+    "method": [
+      "Each preset collected its own trajectories. Each rollout comprised four steps in each of 1,024 environments. PPO performed eight full-batch updates per rollout with compilation disabled.",
+      "The estimate compares the policy that collected the rollout with the policy after one optimizer step on those data. For each active agent, Δ is the new log probability of its sampled action minus the original log probability. The estimate averages exp(Δ) − 1 − Δ over valid agent observations.",
+      "Each seed contributes the mean of eight first-step estimates. The table averages the three seed means and divides the unrounded 5M mean by the unrounded 2.5M mean. The CSV records estimates before updates 1 through 8. The second estimate is the one used here.",
+      "The table uses the archived measurements. The Python script repeats the experiment with SwarmBots 0.1.0a5 and CUDA. Results can vary slightly across runs with the same seeds."
+    ],
+    "csv": "po-wall-medium-fixed-lr-kl.csv",
+    "script": "measure_ppo_kl.py",
+    "related": "mini",
+    "context": "In the mini evaluation, MAPPO and MAT used separate actor and critic encoders and an adaptive learning rate."
+  }
+]

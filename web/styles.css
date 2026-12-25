@@ -16,23 +16,23 @@ header {background:white; border-bottom:1px solid var(--line)}
 .top,nav,.brand,.controls,.downloads,.downloads a,.heading,.switch,.section-title,.legend,.chart-head,footer,#scale {display:flex; align-items:center}
 .top {min-height:68px; gap:38px}
 .brand {gap:9px; font-size:21px; color:var(--ink); letter-spacing:-.7px; font-weight:700}
-nav {align-self:stretch; flex:1; min-width:0; max-width:880px}
+nav {align-self:stretch; flex:1; min-width:0; max-width:1060px}
 nav a,.external {color:var(--slate); font-weight:600; font-size:14px}
 nav a {display:flex; align-items:center; justify-content:center; border-block:3px solid transparent; white-space:nowrap}
 nav small {color:var(--slate); font-size:11px; font-weight:400}
 nav a[aria-current] {color:var(--green); border-bottom-color:currentColor}
 nav a:hover {color:var(--green); text-decoration:none; background:#f4f8f7}
 nav :is(a,button):focus-visible {outline-offset:-3px}
-.timeline-link {
-  flex:none; gap:8px; min-height:42px; margin-right:18px; padding:0 16px;
+.section-link {
+  flex:none; gap:8px; min-height:42px; margin-right:8px; padding:0 13px;
   font-size:15px; font-weight:700; color:#0a5146;
   border:1px solid #79b4a5; border-radius:9px; background:#daf1e9;
 }
-.timeline-link svg {width:20px; height:20px}
-.timeline-link:hover {background:#c2e8dd; border-color:var(--green)}
-.timeline-link[aria-current] {background:var(--green); color:white; border-color:var(--green)}
-.timeline-link[aria-current]:hover {background:#0b4d43}
-nav .timeline-link:focus-visible {outline-offset:2px}
+.section-link svg {width:20px; height:20px}
+.section-link:hover {background:#c2e8dd; border-color:var(--green)}
+.section-link[aria-current] {background:var(--green); color:white; border-color:var(--green)}
+.section-link[aria-current]:hover {background:#0b4d43}
+nav .section-link:focus-visible {outline-offset:2px}
 #study-strip {display:flex; flex:1; min-width:0; align-self:stretch; align-items:center}
 #study-strip::before {content:""; width:1px; height:28px; background:var(--line)}
 #study-strip button {flex:none; display:grid; place-items:center; width:40px; height:44px; padding:0; border-radius:8px; color:var(--green)}
@@ -67,7 +67,7 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.2; margin:4px 0 7px; font-weig
 .review {color:var(--slate); font-size:12px; margin-bottom:13px}
 .downloads {gap:10px; flex-shrink:0}
 .downloads a {padding:10px 15px; font-size:13px; font-weight:600; gap:8px; border-radius:8px; border:1px solid #bacdc8; background:white}
-#csv {background:var(--green); border-color:var(--green); color:white}
+#csv,#note-csv {background:var(--green); border-color:var(--green); color:white}
 .downloads a:hover {box-shadow:0 2px 6px #163c3620; text-decoration:none; filter:brightness(.95)}
 .controls {gap:14px; margin-bottom:16px; flex-wrap:wrap}
 .switch {border:1px solid #cdd9d7; padding:3px; border-radius:9px; background:#e9efed}
@@ -219,6 +219,62 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
   .size-key {font-size:12px; gap:6px 12px}
 }
 
+/* Research notes */
+.research-layout {display:grid; grid-template-columns:minmax(0,2.1fr) minmax(330px,1fr); gap:18px}
+#note-meta,.seed-picker {display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--slate)}
+#note-meta>span:first-child {padding:3px 9px; color:#874126; background:#f9ede4; font-weight:600; border-radius:5px}
+#note-meta a {font-weight:600}
+.findings {line-height:1.55; padding:clamp(16px,2.2vw,32px)}
+.findings>h2 {margin:19px 0 4px; font-size:17px}
+.findings>p {max-width:85ch}
+#observation {font-size:17px; line-height:1.55}
+#kl-results {margin:23px 0 15px; padding-top:20px; border-top:1px solid var(--line)}
+#kl-results .section-title {margin:0 0 8px; flex-wrap:wrap}
+#kl-heading small {color:var(--slate); font-weight:500; white-space:nowrap; letter-spacing:0}
+.seed-picker {gap:8px}
+#kl-seed button {padding:6px 12px}
+#kl-results table {border-spacing:0; table-layout:fixed; font-size:15px}
+#kl-results :is(th,td) {text-align:right; padding:11px 0; border-bottom:1px solid var(--line)}
+#kl-results th:first-child {text-align:left}
+#kl-results th {font-size:14px}
+#kl-results thead th {font-size:13px; color:var(--slate)}
+#kl-results td:last-child {color:var(--green); font-weight:650}
+#kl-results td span {display:grid; grid-template-columns:1fr 4ch; align-items:center; gap:12px}
+#kl-results td span::before {content:""; height:9px; border-radius:3px; background:linear-gradient(to right, var(--bar) var(--width), #edf2f1 var(--width))}
+#kl-results td:is(:nth-child(2),:nth-child(3)) {padding-left:4%}
+#kl-results td:nth-child(2) {--bar:#7665bf}
+#kl-results td:nth-child(3) {--bar:var(--seed0)}
+#kl-results :is(td,th):last-child {width:18%}
+#kl-results th:first-child {width:18%}
+#kl-caption {font-size:13px; color:var(--slate); margin-top:10px}
+#measurement {border:0; border-top:1px solid var(--line); padding:0; border-radius:0}
+#measurement summary {color:var(--green); padding:16px 0 0}
+#method-text p {margin-top:10px; color:var(--slate); font-size:14px}
+#note-setup {margin:12px 0 0}
+#note-setup div {display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:14px; padding:9px 0}
+#note-setup div+div {border-top:1px solid var(--line)}
+#note-setup dt,#note-related p,#note-links time {color:var(--slate)}
+#note-setup dd {text-align:right; margin:0; font-weight:600}
+#note-related {border-top:1px solid var(--line); margin-top:10px; padding-top:17px; font-size:14px}
+#note-related a,#note-links a {display:inline-block; font-weight:600; margin:7px 0 4px}
+#more-notes {margin-top:18px}
+#note-links {list-style:none; margin:8px 0 0; padding:0}
+#note-links time {display:block; font-size:13px}
+@media(max-width:980px) {
+  .research-layout {grid-template-columns:1fr}
+}
+@media(max-width:650px) {
+  #observation {font-size:16px}
+  #kl-results .section-title {gap:8px}
+  #kl-results td span {display:block}
+  #kl-results td span::before {display:none}
+  #kl-results td:is(:nth-child(2),:nth-child(3)) {padding:0}
+  #kl-results :is(td,th):last-child,#kl-results th:first-child {width:28%}
+  #kl-results th,#kl-results thead th {font-size:12px}
+  #research-page .downloads {flex-wrap:wrap; gap:7px}
+  #research-page .downloads a {padding:10px; font-size:12px}
+}
+
 /* Project timeline */
 #chronology .heading {padding-bottom:24px}
 #timeline-caption,.event p,.windows p {color:var(--slate)}
@@ -291,7 +347,7 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
 @media(max-width:900px) {
   .top {flex-wrap:wrap; gap:6px 20px; padding-top:12px}
   nav {order:3; flex-basis:100%; min-height:54px}
-  .timeline-link {margin-right:12px; padding:0 12px; font-size:14px}
+  .section-link {padding:0 10px; font-size:14px}
 }
 @media(max-width:770px) {
   .heading {padding:21px 0 17px}
@@ -311,8 +367,10 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
 }
 @media(max-width:560px) {
   nav a {font-size:13px}
-  .timeline-link {gap:5px; padding:0 7px; margin-right:5px; min-height:38px; font-size:13px}
-  .timeline-link svg {width:16px; height:16px}
+  nav {flex-wrap:wrap; gap:3px 8px; margin-top:4px}
+  .section-link {flex:1; gap:5px; padding:0 7px; margin:0; min-height:38px; font-size:13px}
+  .section-link svg {width:16px; height:16px}
+  #study-strip {flex-basis:100%; min-height:50px}
   #study-strip::before {display:none}
   #study-list a {font-size:12px; padding:0 3px}
   nav small {font-size:10px}
@@ -335,8 +393,4 @@ footer {gap:18px; padding:22px 0 36px; flex-wrap:wrap}
   #scores b {display:inline; font-weight:600}
   .tile {font-size:clamp(10px,3vw,13px)}
   .tile span {font-size:10px}
-}
-@media(max-width:430px) {
-  .timeline-link {padding:0 6px; margin-right:0}
-  .timeline-link svg {display:none}
 }

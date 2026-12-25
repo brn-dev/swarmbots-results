@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 
 from export import MODES, SEEDS, WINDOW, Record, require
+from ppo_kl import read_ppo_kl
 from thesis import read_curves, read_thesis
 from transfer import read_transfer
 
@@ -224,7 +225,7 @@ def timeline_events(history: Record, studies: list[Record]) -> list[Record]:
     keys = set()
     for study in studies:
         key = study["key"]
-        require(key != "timeline" and key not in keys, f"Reserved or duplicate study key {key}")
+        require(key not in {"timeline", "research"} and key not in keys, f"Reserved or duplicate study key {key}")
         keys.add(key)
         events.append({"kind": "study", "date": study["first_date"], "study": key})
     reviewed = date.fromisoformat(history["reviewed_on"])
@@ -265,9 +266,36 @@ def timeline_feed(reviewed_on: str, events: list[Record], studies: list[Record])
     return {"version": 1, "reviewed_on": reviewed_on, "events": entries}
 
 
+def research_notes(notes: list[Record], study_keys: set[str]) -> list[Record]:
+    """Keep short observations separate from the training and evaluation studies."""
+    require(bool(notes), "The research page needs at least one note")
+    seen = set()
+    for note in notes:
+        key = note["key"]
+        require(bool(re.fullmatch(r"[a-z0-9-]+", key)) and key not in seen, f"Invalid or duplicate note key {key}")
+        seen.add(key)
+        published = date.fromisoformat(note["date"])
+        if "updated" in note:
+            require(date.fromisoformat(note["updated"]) >= published, f"Update predates note {key}")
+        require(bool(re.fullmatch(r"[0-9a-f]{40,64}", note["revision"])), f"Invalid source revision for {key}")
+        if "related" in note:
+            require(note["related"] in study_keys, f"Unknown related study for {key}")
+        for field in ("title", "version", "status", "observation", "evidence", "interpretation", "limitations"):
+            require(bool(note.get(field, "").strip()), f"Missing {field} for {key}")
+        require(bool(note.get("setup")) and bool(note.get("method")), f"Missing methods for {key}")
+        require(bool(re.fullmatch(r"[a-z0-9_-]+\.csv", note["csv"])), f"Invalid data filename for {key}")
+        if "script" in note:
+            require(bool(re.fullmatch(r"[a-z0-9_]+\.py", note["script"])), f"Invalid script name for {key}")
+        if key == "ppo-model-size":
+            note["kl"] = read_ppo_kl(DATA / note["csv"])
+    return sorted(notes, key=lambda note: note["date"], reverse=True)
+
+
 def build(refresh_csv: bool) -> None:
     SITE.mkdir(exist_ok=True)
-    for name in ("index.html", "styles.css", "dashboard.js", "timeline.js", "transfer.js", "thesis.js", "swarmbots.svg"):
+    for name in (
+        "index.html", "styles.css", "dashboard.js", "timeline.js", "research.js", "transfer.js", "thesis.js", "swarmbots.svg"
+    ):
         shutil.copyfile(ROOT / "web" / name, SITE / name)
     configs = json.loads((DATA / "studies.json").read_text(encoding="utf-8"))
     history = json.loads((DATA / "changes.json").read_text(encoding="utf-8"))
@@ -275,14 +303,20 @@ def build(refresh_csv: bool) -> None:
     payload = json.dumps(studies, allow_nan=False, separators=(",", ":"))
     events = timeline_events(history, studies)
     timeline = json.dumps(events, allow_nan=False, separators=(",", ":"))
+    notes = research_notes(json.loads((DATA / "notes.json").read_text(encoding="utf-8")), {s["key"] for s in studies})
+    for note in notes:
+        shutil.copyfile(DATA / note["csv"], SITE / note["csv"])
+        if "script" in note:
+            shutil.copyfile(ROOT / "scripts" / note["script"], SITE / note["script"])
+    research = json.dumps(notes, allow_nan=False, separators=(",", ":"))
     (SITE / "studies.js").write_text(
-        f"const studies = {payload};\nconst timelineEvents = {timeline};\n", encoding="utf-8"
+        f"const studies = {payload};\nconst timelineEvents = {timeline};\nconst researchNotes = {research};\n", encoding="utf-8"
     )
     feed = timeline_feed(history["reviewed_on"], events, studies)
     (SITE / "timeline.json").write_text(
         json.dumps(feed, allow_nan=False, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(f"Built {len(studies)} studies in {SITE}")
+    print(f"Built {len(studies)} studies and {len(notes)} research note{'s' if len(notes) != 1 else ''} in {SITE}")
 
 
 if __name__ == "__main__":

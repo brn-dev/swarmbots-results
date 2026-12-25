@@ -2,7 +2,7 @@
 
 [Explore the results](https://brn-dev.github.io/swarmbots-results/) or download the data below. The [SwarmBots repository](https://github.com/brn-dev/swarmbots) contains the environments, learning algorithms and [evaluation protocol](https://github.com/brn-dev/swarmbots/blob/main/docs/benchmark_protocol.md).
 
-The alpha studies use training seeds 42, 43 and 44 with a target of 100 million environment steps per run. Each policy uses the 5M-2L preset with a 1M next-observation prediction budget. Three training seeds give a first indication of variability. They do not establish a reliable ranking.
+The alpha studies in the table use training seeds 42, 43 and 44 with a target of 100 million environment steps per run. Each policy uses the 5M-2L preset with a 1M next-observation prediction budget. Three training seeds give a first indication of variability. They do not establish a reliable ranking.
 
 | Study | Dates (UTC) | Design | Policies | Scores | Data |
 | --- | --- | --- | ---: | --- | --- |
@@ -11,6 +11,14 @@ The alpha studies use training seeds 42, 43 and 44 with a target of 100 million 
 | [Zero-shot transfer](https://brn-dev.github.io/swarmbots-results/#transfer) | 19 Dec 2026 | PO Wall Medium and FindOpening, 2–10 robots, two action modes | 6 from the mini evaluation | [CSV](data/transfer.csv) | [ZIP](data/transfer.zip) |
 
 The mini evaluation used [ff55338a](https://github.com/brn-dev/swarmbots/tree/ff55338a2167e712e5d997c195e0e6e549044b2d). The discount study used a modified snapshot based on [7ac06498](https://github.com/brn-dev/swarmbots/tree/7ac06498dceaaf3cc5055785a7967342479ebfdc) with an additional privileged climb observation for the critic. The exact snapshot hash appears in each record. Compare discount factors within the second study. An apparent difference between studies can also reflect the change in critic inputs.
+
+## Research notes
+
+[Research notes](https://brn-dev.github.io/swarmbots-results/#research) report short experiments with their own protocols and limitations.
+
+**25 December 2026 · [Model size and KL divergence in PPO](https://brn-dev.github.io/swarmbots-results/#research/ppo-model-size)** compares the 2.5M and 5M shared-encoder presets at a fixed learning rate on PO Wall Medium. The [archived measurements](data/po-wall-medium-fixed-lr-kl.csv) cover 18 runs of 32,768 environment steps. Each row represents one rollout. The table uses `approx_kl_vs_rollout_after_1_updates`, averaged first over eight rollouts and then over three training seeds. The ratio divides the two unrounded means.
+
+To repeat the experiment, run `python scripts/measure_ppo_kl.py measurements.csv` in a CUDA environment with [SwarmBots 0.1.0a5](https://github.com/brn-dev/swarmbots/tree/385be528eccd77bbb8cd075ab8979bc4bc1f12e5) installed. The [script](scripts/measure_ppo_kl.py) requires a new output file. The published runs used an RTX 5070 Ti and PyTorch 2.13.0+cu132. Repeated runs can differ slightly even with the same seeds. The site uses the archived CSV.
 
 ## Master’s thesis
 
@@ -85,6 +93,12 @@ python scripts/export.py /path/to/finished-batch -o data/my-study.zip
 
 Register the study and its comparison guidance in [studies.json](data/studies.json). Use a separate study when the source snapshot or observation contract changes. The exporter reads each batch’s `source/pyproject.toml`, first logged training window and completion record. The build derives the date range from the exported records.
 
+### Adding a research note
+
+Add an entry to [notes.json](data/notes.json) with a unique, stable `key`. The newest note appears at `#research`. Each note retains its own `#research/<key>` link. Keep the original `date` and add `updated` when revising a note. Both dates use YYYY-MM-DD. A note records the release, source revision, observation, evidence, interpretation, limitations, setup and measurement procedure.
+
+Store the measurement `csv` under `data/` and an optional reproduction `script` under `scripts/`. The optional `related` field links a study by key, with `context` explaining differences in protocol. Notes appear separately from study tabs and the shared timeline. The PPO note adds a table calculated from the CSV by [ppo_kl.py](scripts/ppo_kl.py). A text-only finding with a CSV needs no custom renderer.
+
 ### Keeping comparisons current
 
 1. Record each material change once in [changes.json](data/changes.json). Give it a stable ID, a short title and an explanation of how it affects comparisons. Include `tasks` for changes limited to specific benchmark IDs. Add a `date` and an `evidence` label such as “Training snapshot” or “Development review” for the timeline. Use `context` for study-specific implications. Once a change ships, set `released_in` to the matching release milestone version and retain the original date.
@@ -94,7 +108,7 @@ Register the study and its comparison guidance in [studies.json](data/studies.js
 
 Keep raw scheduler directories, checkpoint files and videos outside this repository.
 
-The timeline automatically includes all studies and comparison changes. Use `milestones` for historical development commits and release summaries. Each entry takes a date, title, detail and either a full `commit` hash or a `release` version without the leading v. Use the date in the release changelog for releases. The timeline reserves the study key `timeline`.
+The timeline automatically includes all studies and comparison changes. Use `milestones` for historical development commits and release summaries. Each entry takes a date, title, detail and either a full `commit` hash or a `release` version without the leading v. Use the date in the release changelog for releases. The study keys `timeline` and `research` are reserved.
 
 ### Sharing the timeline
 

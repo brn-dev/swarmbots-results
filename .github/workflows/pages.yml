@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -v
       - run: python3 scripts/build.py
-      - run: node --check _site/dashboard.js && node --check _site/studies.js && node --check _site/timeline.js && node --check _site/transfer.js
+      - run: for file in _site/*.js; do node --check "$file" || exit 1; done
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         if: github.ref == 'refs/heads/main'
         with:
