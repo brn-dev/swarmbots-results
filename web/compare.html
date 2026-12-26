@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare runs · SwarmBots results</title>
+  <link rel="icon" href="swarmbots.svg" type="image/svg+xml">
+  <meta name="description" content="Compare training curves, final policy evaluations and settings across SwarmBots experiments.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="compare.css">
+  <script src="catalogue.js" defer></script>
+  <script src="comparison-plot.js" defer></script>
+  <script src="compare.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="https://brn-dev.github.io/swarmbots/" aria-label="SwarmBots homepage">
+        <img src="swarmbots.svg" alt="" width="38" height="38"> SwarmBots
+      </a>
+      <nav aria-label="Results and history">
+        <a href="index.html#timeline">Timeline</a>
+        <a href="index.html">Experiments</a>
+        <a href="compare.html" aria-current="page">Compare runs</a>
+      </nav>
+      <a class="external" href="https://github.com/brn-dev/swarmbots-results">GitHub ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <div>
+        <p class="eyebrow">SwarmBots results</p>
+        <h1>Compare runs</h1>
+        <p class="lead" id="intro">Select a task and compare training seeds or configurations.</p>
+      </div>
+      <div class="actions">
+        <button id="copy" class="primary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M9 8 13 4a5 5 0 0 1 7 7l-4 4M15 16l-4 4a5 5 0 0 1-7-7l4-4M8 16l8-8"/>
+          </svg><span>Copy link</span>
+        </button>
+        <button id="csv-out" disabled>Download CSV</button>
+      </div>
+    </div>
+    <noscript>Run comparison requires JavaScript. <a href="catalogue.json">Download the run catalogue</a>.</noscript>
+    <p id="notice" role="status" hidden></p>
+    <input id="url" aria-label="Comparison link" readonly hidden>
+    <div class="workspace">
+      <aside class="panel" aria-label="Run selection">
+        <label for="scenario" class="eyebrow">Scenario</label>
+        <select id="scenario"></select>
+        <div class="chooser-head">
+          <h2>Runs <span id="counts" aria-live="polite"></span></h2>
+          <button id="clear" class="link">Clear</button>
+          <button id="collapse" class="link" aria-controls="picker" aria-expanded="true">Hide list</button>
+        </div>
+        <div id="picker">
+          <div class="search">
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="m12 12 5.5 5.5"/></svg>
+            <input id="query" type="search" placeholder="Method, seed, revision…" aria-label="Search runs">
+            <button type="button" class="link" id="filter" aria-expanded="false" aria-controls="filters">Filters</button>
+          </div>
+          <div id="filters" hidden></div>
+          <div class="bulk">
+            <span id="matches" aria-live="polite"></span>
+            <button class="link" id="all">Select all</button>
+            <button class="link" id="reset">Reset filters</button>
+          </div>
+          <div id="list"></div>
+          <div id="references" hidden></div>
+        </div>
+      </aside>
+      <div class="results">
+        <div id="warning" role="note" hidden></div>
+        <div id="empty" class="panel" hidden>
+          <h2>Select runs to compare</h2>
+          <p>Choose a method for all its training seeds, or select individual seed numbers.</p>
+          <button id="suggest" class="primary">Show example</button>
+        </div>
+        <p id="status" aria-live="polite"></p>
+        <section class="panel" id="plot-panel" hidden>
+          <div class="section-title">
+            <h2>Training</h2>
+            <div class="switch" id="metric" role="group" aria-label="Metric for training and evaluation">
+              <button value="1" aria-pressed="true">Success rate</button>
+              <button value="0" aria-pressed="false">Mean return</button>
+            </div>
+          </div>
+          <div id="key"></div>
+          <div id="plot"></div>
+          <div class="tools">
+            <label><input id="band" type="checkbox" checked> ±1 SD</label>
+            <label><input id="individual" type="checkbox"> Individual seeds</label>
+            <label>Smoothing <select id="smooth"><option value="1">Off</option><option value="3">3 bins</option><option value="5">5 bins</option><option value="10">10 bins</option></select></label>
+            <div class="images" role="group" aria-label="Download training plot">
+              <button class="link" id="svg">SVG</button>
+              <button class="link" id="png">PNG</button>
+            </div>
+          </div>
+          <p id="caption" class="note"></p>
+        </section>
+        <section class="panel" id="evaluation" hidden>
+          <div class="section-title">
+            <h2>Final evaluation</h2>
+            <select id="test-case" aria-label="Evaluation case"></select>
+          </div>
+          <div class="scroll"><table id="final" aria-label="Final scores by action mode"></table></div>
+          <p id="score-note" class="note"></p>
+        </section>
+        <section id="settings" class="panel" hidden>
+          <div class="section-title"><h2>Configuration differences</h2><label><input type="checkbox" id="show-all"> All settings</label></div>
+          <div class="scroll"><table id="differences-table"></table></div>
+          <p id="same" class="note" hidden>No recorded configuration differences.</p>
+          <details id="sources"><summary>Run records</summary><div id="records"></div></details>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="wrap">
+    <a href="catalogue.json" download>Run catalogue (JSON)</a>
+    <a href="index.html#timeline">Benchmark timeline</a>
+    <a href="index.html#thesis/protocol">Thesis protocol</a>
+    <a href="index.html#research">Research notes</a>
+  </footer>
+</body>
+</html>

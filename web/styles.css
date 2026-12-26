@@ -43,6 +43,15 @@ nav .section-link:focus-visible {outline-offset:2px}
 #study-list a {flex:0 0 calc(100% / var(--visible,4)); min-width:0; padding:0 5px; flex-direction:column; scroll-snap-align:start}
 #study-list :is(span,small) {max-width:100%; overflow:hidden; text-overflow:ellipsis}
 .external {margin-left:auto; white-space:nowrap}
+.compare-link {display:flex; align-items:center; gap:7px; color:var(--green); white-space:nowrap; font-size:14px; font-weight:650}
+.compare-selected {display:inline-block; margin-top:14px; font-size:13px; font-weight:600; grid-column:1}
+@media(max-width:900px) {
+  .compare-link {margin-left:auto}
+  .compare-link+.external {margin-left:0}
+}
+@media(max-width:430px) {
+  .compare-link+.external {display:none}
+}
 .brand {flex-shrink:0}
 .brand img {color-scheme:light}
 .heading,.section-title,.legend,.chart-head {justify-content:space-between; gap:12px}

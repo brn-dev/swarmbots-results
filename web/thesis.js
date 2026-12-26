@@ -78,6 +78,12 @@ function showThesis(archive, section) {
 
   function selectCell() {
     const item = tables.main_100m[selected];
+    const task = item.task === "PO-wall" ? "SwarmBots-POWallMedium-v0" : "SwarmBots-FindOpening-v0";
+    const params = new URLSearchParams({task, ref:item.method});
+    if (!index) params.set("metric","return");
+    $("thesis-detail").querySelector(".compare-selected")?.remove();
+    $("thesis-detail").insertAdjacentHTML("beforeend",
+      '<a class="compare-selected" href="compare.html#' + esc(params) + '">Compare this reference →</a>');
     const values = item[key()];
     $("thesis-selected").innerHTML = '<p class="eyebrow">' + tasks[item.task] + ' · ' + item.n +
       ' runs</p><h2>' + esc(item.method) + '</h2><p class="big">' + values[0].toFixed(2) +

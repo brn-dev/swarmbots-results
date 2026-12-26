@@ -211,6 +211,10 @@ function renderMatrix() {
 
 function renderDetail() {
   const runs = row.cells[task];
+  const params = new URLSearchParams({task, runs:runs.map(r => r.fingerprint.slice(0,16)).join(",")});
+  if (!metric) params.set("metric", "return");
+  if (task === wallId) params.set("case", $("wall").value);
+  $("compare-selected").href = "compare.html#" + params;
   const values = runs.map(run => score(run, task)[metric]);
   const wall = task === wallId;
   const label = study.tasks[task][0] + (wall ? " · " + $("wall").selectedOptions[0].textContent : "");

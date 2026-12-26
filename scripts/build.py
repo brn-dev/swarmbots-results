@@ -14,6 +14,7 @@ import zipfile
 from datetime import date
 from pathlib import Path
 
+from catalogue import Catalogue
 from export import MODES, SEEDS, WINDOW, Record, require
 from ppo_kl import read_ppo_kl
 from thesis import read_curves, read_thesis
@@ -94,7 +95,7 @@ def summarize(run: Record, csv_rows: csv.DictWriter) -> Record:
                 {**{k: run[k] for k in COLUMNS}, "action_mode": mode, "case": case, **summary}
             )
             scores[mode][case] = [summary["mean_return"], 100 * summary["success_rate"]]
-    return {"seed": run["seed"], "curve": run["curve"], "scores": scores}
+    return {"fingerprint": run["fingerprint"], "seed": run["seed"], "curve": run["curve"], "scores": scores}
 
 
 def comparison_notes(history: Record, revision: str, tasks: set[str], completed: date) -> Record:
@@ -116,7 +117,7 @@ def comparison_notes(history: Record, revision: str, tasks: set[str], completed:
     return {"reviewed_on": history["reviewed_on"], "reference": history["reference"], "changes": changes}
 
 
-def read_study(config: Record, history: Record, refresh_csv: bool) -> Record:
+def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Catalogue) -> Record:
     key = config["key"]
     if key == "thesis":
         tables = read_thesis(DATA, SITE, refresh_csv)
@@ -174,7 +175,9 @@ def read_study(config: Record, history: Record, refresh_csv: bool) -> Record:
             settings = {k: run[k] for k in ("scenario_overrides", "episode_length", "maturity", "cases")}
             require(tasks.setdefault(task, settings) == settings, "Mismatched task settings")
             row = (run["variant"], run["model_scale"], run["gamma"])
-            groups.setdefault((row, task), []).append(summarize(run, writer))
+            summary = summarize(run, writer)
+            catalogue.add_run(key, run, summary)
+            groups.setdefault((row, task), []).append(summary)
 
     require(set(tasks) == set(config["tasks"]), "Incomplete task set")
     require(config["seeds"] == sorted(set(config["seeds"])), "Duplicate or unsorted training seeds")
@@ -294,14 +297,17 @@ def research_notes(notes: list[Record], study_keys: set[str]) -> list[Record]:
 def build(refresh_csv: bool) -> None:
     SITE.mkdir(exist_ok=True)
     for name in (
-        "index.html", "styles.css", "dashboard.js", "timeline.js", "research.js", "transfer.js", "thesis.js", "swarmbots.svg"
+        "index.html", "styles.css", "dashboard.js", "timeline.js", "research.js", "transfer.js", "thesis.js", "swarmbots.svg",
+        "compare.html", "compare.css", "compare.js", "comparison-plot.js",
     ):
         shutil.copyfile(ROOT / "web" / name, SITE / name)
     configs = json.loads((DATA / "studies.json").read_text(encoding="utf-8"))
     history = json.loads((DATA / "changes.json").read_text(encoding="utf-8"))
-    studies = [read_study(config, history, refresh_csv) for config in configs]
+    catalogue = Catalogue()
+    studies = [read_study(config, history, refresh_csv, catalogue) for config in configs]
     payload = json.dumps(studies, allow_nan=False, separators=(",", ":"))
     events = timeline_events(history, studies)
+    catalogue.write(SITE, studies, history)
     timeline = json.dumps(events, allow_nan=False, separators=(",", ":"))
     notes = research_notes(json.loads((DATA / "notes.json").read_text(encoding="utf-8")), {s["key"] for s in studies})
     for note in notes:

@@ -105,6 +105,8 @@ function drawTransferPlot() {
 
 function selectTransferSize(size) {
   selectedSize = size;
+  const params = new URLSearchParams({task, study:"transfer", case:"size-" + size});
+  if (!metric) params.set("metric", "return");
   const point = study.transfer[task].points.find(p => p.units === size);
   for (const button of $("size-plot").querySelectorAll("button")) {
     button.setAttribute("aria-pressed", Number(button.dataset.units) === size);
@@ -131,7 +133,7 @@ function selectTransferSize(size) {
     '<tbody>' + point.runs.map(r => scoreRow(r.seed, r)).join("") + scoreRow("Mean", point) + '</tbody></table>' +
     '<h3>Paired outcomes</h3><dl>' + pairs.map(([label, value]) =>
       '<div><dt>' + label + '</dt><dd>' + fmt(value) + '</dd></div>').join("") +
-    '</dl>';
+    '</dl><a class="compare-selected" href="compare.html#' + esc(params) + '">Compare these runs →</a>';
 }
 
 document.getElementById("size-tasks").addEventListener("click", event => {

@@ -12,6 +12,16 @@ The alpha studies in the table use training seeds 42, 43 and 44 with a target of
 
 The mini evaluation used [ff55338a](https://github.com/brn-dev/swarmbots/tree/ff55338a2167e712e5d997c195e0e6e549044b2d). The discount study used a modified snapshot based on [7ac06498](https://github.com/brn-dev/swarmbots/tree/7ac06498dceaaf3cc5055785a7967342479ebfdc) with an additional privileged climb observation for the critic. The exact snapshot hash appears in each record. Compare discount factors within the second study. An apparent difference between studies can also reflect the change in critic inputs.
 
+## Compare runs
+
+[Compare runs](https://brn-dev.github.io/swarmbots-results/compare.html) opens the two discount conditions on PO Wall Medium. Select a task and choose whole configurations or individual training seeds. Search accepts a method, a seed, a discount factor or part of a revision. Filters narrow the list without removing curves already selected. Each study also links to the comparison for the selected result.
+
+The chart shows the mean and optional population standard deviation across selected training seeds. Smoothing computes a trailing mean of the available bins within each seed before aggregation. Gaps remain missing. The final scores use the recorded checkpoint and do not depend on smoothing. Only the final scores change when selecting a wall height or transfer swarm size. The thesis provides historical averages under an earlier protocol. Its curves remain separate from seed-level estimates and final evaluations.
+
+Copy the comparison link to preserve the task, selected runs, references, metric, test case and plot settings. SVG and PNG exports include the training curves and their legend. The CSV contains the displayed training series and both final action modes in the selected metric. Summary rows give the sample size, mean and population SD. Individual rows identify the training seed and fingerprint. Success and its SD use percent and percentage points, respectively.
+
+The build derives the [run catalogue](https://brn-dev.github.io/swarmbots-results/catalogue.json) from the validated study archives. Each training fingerprint occurs once. Transfer evaluations link to the original checkpoint. The comparison page filters metadata locally and loads the curves and scores for selected configurations from generated scripts under `runs/`. No database service or network connection is required to use a local build. The catalogue covers the published training studies. Research notes have separate measurement protocols. Older archives report the model preset without exact parameter counts.
+
 ## Research notes
 
 [Research notes](https://brn-dev.github.io/swarmbots-results/#research) report short experiments with their own protocols and limitations.
@@ -82,6 +92,8 @@ python scripts/build.py
 ```
 
 Open `_site/index.html` directly in a browser. The site works offline. The build recomputes scores from the episodes and checks the CSVs, seed coverage and task settings against [the study definitions](data/studies.json).
+
+For the optional browser checks, run `node tests/compare.cjs` after building with Playwright and Chromium available. Set `PLAYWRIGHT_BROWSER_CHANNEL=msedge` to use an installed Edge browser.
 
 To rebuild the transfer archive from a completed evaluation directory with `summary.json` and `cells/`, run `python scripts/transfer.py /path/to/evaluation` followed by `python scripts/build.py --refresh-csv`. The build also writes [transfer.json](https://brn-dev.github.io/swarmbots-results/transfer.json) for the homepage.
 

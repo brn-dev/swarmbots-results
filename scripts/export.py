@@ -186,6 +186,11 @@ def export_run(root: Path, manifest: Record, job: Record, source_version: str) -
         )
     }
     config["gamma"] = training["hyper_parameters"]["gamma"]
+    # Older archives contain the preset alone. Preserve the measured count when available.
+    parameters = training["hyper_parameters"].get("policy_num_params")
+    if parameters is not None:
+        require(type(parameters) is int and parameters > 0, "Invalid policy parameter count")
+        config["policy_num_params"] = parameters
     if "gamma" in job.get("algorithm_kwargs", {}):
         check_fields(config, gamma=job["algorithm_kwargs"]["gamma"])
     # Keep private paths and arbitrary strings in future configurations out of public results.
