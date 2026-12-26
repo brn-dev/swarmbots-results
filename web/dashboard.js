@@ -96,7 +96,7 @@ function showPage() {
   const research = route === "#research";
   const selected = studies.find(item => "#" + item.key === route) ?? newestFirstStudies[0];
   const active = timeline || research ? route : "#" + selected.key;
-  for (const tab of $("studies").querySelectorAll("a")) {
+  for (const tab of document.querySelectorAll("#studies a, #research-link")) {
     if (tab.hash === active) {
       tab.setAttribute("aria-current", "page");
       if (tab.parentElement === $("study-list")) revealStudy(tab);
@@ -109,6 +109,7 @@ function showPage() {
   window.scrollTo(0, 0);
   if (research) {
     showResearchNote(section);
+    if (document.activeElement === $("research-link")) $("research-title").focus({preventScroll:true});
     return;
   }
   document.title = (timeline ? "Benchmark timeline" : selected.title) + " · SwarmBots";

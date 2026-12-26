@@ -21,18 +21,12 @@
         <img src="swarmbots.svg" alt="" width="38" height="38">
         SwarmBots
       </a>
-      <nav id="studies" aria-label="Results, history and research notes">
+      <nav id="studies" aria-label="Results and history">
         <a class="section-link" href="#timeline">
           <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M2 4v5h5M2.4 9a7.7 7.7 0 1 1 1.4 5.6M10 5.7V10l3 2"/>
           </svg>
           Timeline
-        </a>
-        <a class="section-link" href="#research">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h4"/>
-          </svg>
-          Research notes
         </a>
         <div id="study-strip">
           <button type="button" id="newer-study" aria-label="Show newer experiments" aria-controls="study-list" hidden>
@@ -159,7 +153,7 @@
       <div class="heading">
         <div>
           <p class="eyebrow">Research notes</p>
-          <h1 id="research-title"></h1>
+          <h1 id="research-title" tabindex="-1"></h1>
           <div id="note-meta"></div>
         </div>
         <div class="downloads">
@@ -245,6 +239,7 @@
   <footer class="wrap">
     <a href="https://github.com/brn-dev/swarmbots/blob/main/docs/benchmark_protocol.md">Benchmark protocol ↗</a>
     <a href="https://github.com/brn-dev/swarmbots/blob/main/docs/learning.md">Method guide ↗</a>
+    <a id="research-link" href="#research">Research notes</a>
   </footer>
 </body>
 </html>
