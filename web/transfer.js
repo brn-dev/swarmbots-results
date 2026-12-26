@@ -152,4 +152,3 @@ document.getElementById("size-plot").addEventListener("keydown", event => {
     adjacent.click();
   }
 });
-new ResizeObserver(drawTransferPlot).observe(document.getElementById("size-plot"));

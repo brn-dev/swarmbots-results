@@ -379,3 +379,4 @@ initStudyNavigation();
 showPage();
 new ResizeObserver(() => renderChart()).observe($("chart"));
 new ResizeObserver(() => renderChart(true)).observe($("compare-plot"));
+new ResizeObserver(drawTransferPlot).observe($("size-plot"));
