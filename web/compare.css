@@ -1,4 +1,3 @@
-nav a {padding:0 16px; height:100%}
 .lead, .note, #counts, label, .bulk, .group-info, small {color:var(--slate)}
 .note, #counts, .bulk, .group-info, #references p, #records {font-size:12px}
 #counts {margin-left:6px; font-weight:400; letter-spacing:0}
@@ -108,10 +107,7 @@ th i {margin-right:7px}
   #scenario {margin-bottom:12px}
   .chooser-head {margin:0; gap:12px}
   #picker {margin-top:12px}
-  nav {justify-content:space-between}
-  nav a {padding:0 6px; align-self:stretch; height:auto}
   #list {max-height:305px}
-  .top {padding-top:8px}
 }
 @media (max-width:600px) {
   .section-title {flex-wrap:wrap; gap:8px}

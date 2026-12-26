@@ -71,6 +71,7 @@ function initStudyNavigation() {
   list.addEventListener("scroll", updateButtons);
   list.addEventListener("focusin", event => revealStudy(event.target.closest("a")));
   new ResizeObserver(() => {
+    if (!strip.clientWidth) return;
     const minWidth = matchMedia("(max-width:560px)").matches ? 110 : 150;
     const count = newestFirstStudies.length;
     const fits = count <= 4 && strip.clientWidth >= count * minWidth + 1;
@@ -96,13 +97,16 @@ function showPage() {
   const research = route === "#research";
   const selected = studies.find(item => "#" + item.key === route) ?? newestFirstStudies[0];
   const active = timeline || research ? route : "#" + selected.key;
-  for (const tab of document.querySelectorAll("#studies a, #research-link")) {
-    if (tab.hash === active) {
+  const experiments = !timeline && !research;
+  $("studies").hidden = !experiments;
+  for (const tab of document.querySelectorAll("header nav a, #study-list a, #research-link")) {
+    const current = tab === $("experiments-link") ? experiments : tab.hash === active;
+    if (current) {
       tab.setAttribute("aria-current", "page");
       if (tab.parentElement === $("study-list")) revealStudy(tab);
     } else tab.removeAttribute("aria-current");
   }
-  $("experiment").hidden = timeline || research || active === "#thesis";
+  $("experiment").hidden = !experiments || active === "#thesis";
   $("thesis").hidden = active !== "#thesis";
   $("research-page").hidden = !research;
   $("chronology").hidden = !timeline;

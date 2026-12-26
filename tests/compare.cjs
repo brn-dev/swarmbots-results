@@ -6,6 +6,38 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright");
 
+async function checkNavigation(page) {
+  const nav = page.locator("header nav").first();
+  const links = ["Timeline", "Experiments", "Compare runs"];
+  const list = page.locator("#study-list");
+  async function checkSection(section) {
+    await nav.locator("a[aria-current]").filter({hasText:section}).waitFor();
+    assert.deepEqual(await nav.getByRole("link").allInnerTexts(), links);
+    assert.equal(await nav.locator("a[aria-current]").count(), 1);
+    assert.equal(await list.isVisible(), section === "Experiments");
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+
+  await checkSection("Compare runs");
+  await nav.getByText("Timeline", {exact:true}).click();
+  await checkSection("Timeline");
+  await nav.getByText("Experiments", {exact:true}).click();
+  await checkSection("Experiments");
+  assert.equal(await list.locator("a[aria-current]").count(), 1);
+  await page.goto(new URL("index.html#thesis/protocol", page.url()).href);
+  await page.locator('#thesis-sections [data-section="protocol"][aria-pressed=true]').waitFor();
+  await checkSection("Experiments");
+  const thesis = list.locator('a[href="#thesis"][aria-current]');
+  assert(await thesis.isVisible());
+  await page.locator("#research-link").click();
+  await page.locator("#research-page").waitFor();
+  assert.deepEqual(await nav.getByRole("link").allInnerTexts(), links);
+  assert(await list.isHidden());
+  await page.setViewportSize({width:1280, height:800});
+  await nav.getByText("Compare runs", {exact:true}).click();
+  await checkSection("Compare runs");
+}
+
 async function check(page) {
   const file = pathToFileURL(path.resolve(__dirname, "../_site/compare.html")).href;
   const issues = [], shards = [];
@@ -86,6 +118,7 @@ async function check(page) {
   await page.locator("#notice").waitFor();
   assert(await page.locator("#empty").isVisible());
   assert(await page.locator("#csv-out").isDisabled());
+  await checkNavigation(page);
   assert.deepEqual(issues, []);
 }
 

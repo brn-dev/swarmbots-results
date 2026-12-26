@@ -296,11 +296,18 @@ def research_notes(notes: list[Record], study_keys: set[str]) -> list[Record]:
 
 def build(refresh_csv: bool) -> None:
     SITE.mkdir(exist_ok=True)
+    web = ROOT / "web"
+    header = (web / "header.html").read_text(encoding="utf-8").rstrip()
+    marker = "  <!-- site header -->"
+    for page in ("index.html", "compare.html"):
+        template = (web / page).read_text(encoding="utf-8")
+        require(template.count(marker) == 1, f"Expected one site header in {page}")
+        (SITE / page).write_text(template.replace(marker, header), encoding="utf-8")
     for name in (
-        "index.html", "styles.css", "dashboard.js", "timeline.js", "research.js", "transfer.js", "thesis.js", "swarmbots.svg",
-        "compare.html", "compare.css", "compare.js", "comparison-plot.js",
+        "styles.css", "dashboard.js", "timeline.js", "research.js", "transfer.js", "thesis.js", "swarmbots.svg",
+        "compare.css", "compare.js", "comparison-plot.js",
     ):
-        shutil.copyfile(ROOT / "web" / name, SITE / name)
+        shutil.copyfile(web / name, SITE / name)
     configs = json.loads((DATA / "studies.json").read_text(encoding="utf-8"))
     history = json.loads((DATA / "changes.json").read_text(encoding="utf-8"))
     catalogue = Catalogue()
