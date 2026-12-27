@@ -23,7 +23,7 @@ from transfer import read_transfer
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 SITE = ROOT / "_site"
-RESULTS_URL = "https://brn-dev.github.io/swarmbots-results/"
+RESULTS_URL = "https://results.swarmbots.dev/"
 SOURCE_URL = "https://github.com/brn-dev/swarmbots"
 COLUMNS = (
     "benchmark_id",

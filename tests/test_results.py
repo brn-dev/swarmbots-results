@@ -104,7 +104,7 @@ class TimelineTests(unittest.TestCase):
         change, release, study, development = feed["events"]
         self.assertEqual([e["date"] for e in feed["events"]], [e["date"] for e in events])
         self.assertEqual([e["featured"] for e in feed["events"]], [False, True, True, False])
-        results = "https://brn-dev.github.io/swarmbots-results/"
+        results = "https://results.swarmbots.dev/"
         source = "https://github.com/brn-dev/swarmbots"
         self.assertEqual(change["url"], results + "#timeline")
         self.assertEqual(release["url"], source + "/blob/v0.1.0a4/CHANGELOG.md")
