@@ -13,7 +13,7 @@ select,#url,.actions button,#suggest,.search {
 .actions,.actions button,.bulk,.chooser-head,.group label,.group-info,.search,.tools,
 .tools label,.images,.seeds,#key,#key button,#references label,#settings label {display:flex; align-items:center; gap:8px}
 .actions button,#suggest {font-weight:600; padding:10px 15px}
-.actions .primary,#suggest {color:var(--ink); background:var(--cyan); border-color:var(--cyan)}
+.actions .primary,#suggest {color:var(--on-cyan); background:var(--cyan); border-color:var(--cyan)}
 .actions button:enabled:hover,#suggest:hover {filter:brightness(.94)}
 .link {font-weight:600; color:var(--teal); padding:4px 0}
 .link:enabled:hover,.reveal:hover {text-decoration:underline}
@@ -39,13 +39,13 @@ aside.panel {padding:18px; position:sticky; top:10px; max-height:calc(100dvh - 2
 .group label {font-size:14px; font-weight:600; color:var(--ink)}
 .method-row {display:flex; align-items:center; gap:4px}
 .method-row .method-link {display:grid; place-items:center; min-width:26px; min-height:26px; text-decoration:none; border-radius:5px}
-.method-row .method-link:hover {background:var(--tint)}
+.method-row .method-link:hover {background:var(--tint); color:var(--teal-dark)}
 .method-row small {margin-left:auto; font-size:12px; font-weight:500; white-space:nowrap}
 .group-info {margin:7px 0 0 24px; justify-content:space-between; flex-wrap:wrap}
 .seeds {gap:4px; flex-wrap:wrap}
 .seeds button {font-size:12px; border:1px solid var(--line); border-radius:5px; background:white; padding:4px 7px; color:var(--slate)}
 .seeds button:hover {border-color:var(--teal)}
-.seeds button[aria-pressed=true] {border-color:#7bcac5; background:var(--tint); font-weight:650; color:var(--teal)}
+.seeds button[aria-pressed=true] {border-color:#7bcac5; background:var(--tint); font-weight:650; color:var(--teal-dark)}
 #references details,#sources {margin:10px 0 0; border:0; border-top:1px solid var(--line); border-radius:0; padding:0}
 #references summary,#sources summary {font-size:13px; padding:13px 0 2px; color:var(--teal)}
 #references p {margin:7px 0 10px; color:var(--slate)}
