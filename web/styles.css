@@ -9,6 +9,9 @@
 body,h1,h2,h3,p {margin:0}
 a {color:var(--green); text-decoration:none}
 a:hover {text-decoration:underline}
+.method-link {text-decoration:underline; text-decoration-color:#8cb9ae; text-underline-offset:3px}
+.method-link:hover,.method-link:focus-visible {text-decoration-color:currentColor}
+#subtitle .method-link {display:inline-block; font-size:14px; font-weight:600; margin-left:4px}
 button,select {font:inherit; color:inherit; background:none; border:none; cursor:pointer}
 button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,#chart:focus-visible {outline:3px solid #337dc5; outline-offset:2px}
 .wrap {width:min(1360px,94%); margin:auto}

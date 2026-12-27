@@ -37,7 +37,10 @@ aside.panel {padding:18px; position:sticky; top:10px; max-height:calc(100dvh - 2
 .group::before {content:""; position:absolute; inset:10px auto 10px 0; width:3px; border-radius:2px; background:var(--mark)}
 .group:hover {background:#f7faf9}
 .group label {font-size:14px; font-weight:600; color:var(--ink)}
-.group label small {margin-left:auto; font-size:12px; font-weight:500; white-space:nowrap}
+.method-row {display:flex; align-items:center; gap:4px}
+.method-row .method-link {display:grid; place-items:center; min-width:26px; min-height:26px; text-decoration:none; border-radius:5px}
+.method-row .method-link:hover {background:#e1f3eb}
+.method-row small {margin-left:auto; font-size:12px; font-weight:500; white-space:nowrap}
 .group-info {margin:7px 0 0 24px; justify-content:space-between; flex-wrap:wrap}
 .seeds {gap:4px; flex-wrap:wrap}
 .seeds button {font-size:12px; border:1px solid var(--line); border-radius:5px; background:white; padding:4px 7px; color:var(--slate)}
@@ -47,7 +50,6 @@ aside.panel {padding:18px; position:sticky; top:10px; max-height:calc(100dvh - 2
 #references summary,#sources summary {font-size:13px; padding:13px 0 2px; color:var(--green)}
 #references p {margin:7px 0 10px; color:var(--slate)}
 #references label {padding:5px 0}
-#references small {margin-left:auto; font-size:12px}
 #warning,#notice {font-size:14px; color:#79421f; background:#fffaf4; border:1px solid #e8d9c9; border-radius:10px; padding:12px 16px}
 #notice {margin-bottom:14px}
 #warning a {text-decoration:underline}

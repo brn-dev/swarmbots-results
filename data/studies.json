@@ -3,6 +3,7 @@
     "key": "mini",
     "name": "Mini eval",
     "title": "Policy comparison",
+    "architecture_note": "MAT-QCX used one decoder block in this study. The current preset has two.",
     "description": "This evaluation compares eight methods on four tasks using the 5M-2L model configuration and γ = 0.995. Each score is the mean across three training seeds.",
     "comparison": "The study compares methods within each task at γ = 0.995. MAPPO and MAT used separate encoders. MAT-QCX used one decoder block, whereas the fixed-size preset in 0.1.0a5 uses two. The change to wall observations does not affect FindOpening or PayloadGoalSequence. Replication of the payload experiment requires the same initial orientation, observations and reward settings.",
     "version_note": "The source snapshot specifies version 0.1.0a3. Its simulator and learning algorithms match those in release 0.1.0a4. The linked commit identifies the code used in the experiment.",

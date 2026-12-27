@@ -51,7 +51,7 @@ def read_ppo_kl(path: Path) -> list[Record]:
     require(first_steps.keys() == expected, "Missing or unexpected PPO measurements")
     results = []
     for variant, label in METHODS.items():
-        result: Record = {"label": label}
+        result: Record = {"label": label, "variant": variant}
         for size, scale in SCALES.items():
             result[size] = [
                 statistics.mean(first_steps[variant, scale, seed, i] for i in ROLLOUTS)

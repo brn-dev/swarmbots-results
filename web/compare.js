@@ -83,7 +83,8 @@
     $("references").hidden = !historical.length;
     $("references").innerHTML = `<details><summary>Thesis reference curves</summary>
       <p>Historical training means only. Individual runs are unavailable.</p>${historical.map(r =>
-        `<label><input type="checkbox" value="${esc(r.method)}"> ${esc(r.method)} <small>n = ${r.n}</small></label>`
+        `<div class="method-row"><label><input type="checkbox" value="${esc(r.method)}"> ${esc(r.method)}</label>
+          ${thesisMethodLink(r.method, true)}<small>n = ${r.n}</small></div>`
       ).join("")}</details>`;
   }
 
@@ -172,11 +173,11 @@
       const seeds = group.map(run => `<button type="button" id="s-${shortId(run)}" data-run="${run.fingerprint}"
         aria-pressed="${selected.has(run.fingerprint)}" aria-label="${esc(title)}, seed ${run.seed}">${run.seed}</button>`).join("");
       return `<div class="group" style="--mark:${colors.get(r.config) || 'transparent'}">
-        <label title="${esc(r.variant + ' · ' + r.model_scale)}">
+        <div class="method-row"><label title="${esc(r.variant + ' · ' + r.model_scale)}">
           <input type="checkbox" id="g-${r.config}" data-config="${r.config}" ${count === group.length ? "checked" : ""}
             aria-label="Select ${esc(title)}">
-          <span>${esc(r.method)}</span><small>γ ${r.gamma}</small>
-        </label>
+          <span>${esc(r.method)}</span>
+        </label>${methodLink(r.variant, r.method, true)}<small>γ ${r.gamma}</small></div>
         <div class="group-info"><span>${esc(studies[r.studies[0]])} · ${esc(r.model_scale.split(" ")[0])}</span>
         <div class="seeds" aria-label="Training seeds">${seeds}</div></div></div>`;
     }).join("") || '<p class="note">No runs match these filters.</p>';
@@ -326,7 +327,7 @@
     $("differences-table").innerHTML = "<thead><tr><th>Setting</th>" +
       series.filter(s => s.group).map(s => `<th>${colorLabel(s)}</th>`).join("") + "</tr></thead><tbody>" + rows + "</tbody>";
     $("records").innerHTML = loaded.flat().map(r => `<article>
-      <h3>${esc(r.method)} · γ ${r.gamma} · Seed ${r.seed}</h3>
+      <h3>${methodLink(r.variant, r.method)} · γ ${r.gamma} · Seed ${r.seed}</h3>
       <p>${r.studies.map(id => `<a href="index.html#${encodeURIComponent(id)}">${esc(studies[id])}</a>`).join(" · ")}
       · ${esc(r.first_training_date_utc)} – ${esc(r.completion_date_utc)} · ${fmt(r.training_steps)} steps · ${fmt(r.updates)} updates</p>
       <p>Revision <code>${esc(r.source_revision)}</code></p>

@@ -9,6 +9,7 @@
   <meta name="description" content="SwarmBots evaluation results by task, training seed and action mode, with training curves and episode-level data.">
   <link rel="stylesheet" href="styles.css">
   <script src="studies.js" defer></script>
+  <script src="method-links.js" defer></script>
   <script src="timeline.js" defer></script>
   <script src="research.js" defer></script>
   <script src="transfer.js" defer></script>
@@ -70,7 +71,7 @@
         <div class="section-title"><h2>Final evaluation</h2><span id="runs"></span></div>
         <div class="scroll"><table id="scores" aria-label="Final scores by method and task"></table></div>
         <div class="legend"><span id="scale"></span><span>Mean ± SD across training seeds</span></div>
-        <p id="hint">Selecting a score displays the corresponding training curves and results by training seed.</p>
+        <p id="hint"></p>
         <div id="comparison" hidden>
           <h3 id="compare-label"></h3>
           <div id="compare-plot"></div>
@@ -226,7 +227,7 @@
   </main>
   <footer class="wrap">
     <a href="https://docs.swarmbots.dev/benchmark-protocol/">Benchmark protocol ↗</a>
-    <a href="https://docs.swarmbots.dev/learning/">Method guide ↗</a>
+    <a href="https://docs.swarmbots.dev/methods/">Method guide ↗</a>
     <a id="research-link" href="#research">Research notes</a>
   </footer>
 </body>

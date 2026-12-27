@@ -6,6 +6,34 @@ const path = require("node:path");
 const {pathToFileURL} = require("node:url");
 const {chromium} = require("playwright");
 
+async function checkMethods(page) {
+  const docs = variant => "https://docs.swarmbots.dev/methods/?variant=" + variant + "#architecture";
+  const links = selector => page.locator(selector + " a.method-link").evaluateAll(items => items.map(a => a.href));
+  const open = async hash => {
+    await page.goto(new URL("index.html#" + hash, page.url()).href);
+    await page.locator('#study-list a[aria-current][href="#' + hash + '"]').waitFor();
+  };
+  await open("mini");
+  const mini = ["mappo__deepset_critic", "mat_ind", "mat_qcx", "matd3__deepset_critic",
+    "masac__deepset_critic", "tmasac", "tmasac_dec", "tmasac__slstm"].map(docs);
+  assert.deepEqual(await links("#scores"), mini);
+  assert.match(await page.locator("#hint").innerText(), /one decoder block/);
+  await page.locator("#scores .tile").first().click();
+  assert.equal(await page.locator("#selection h2").innerText(), "MAPPO");
+  await open("discount");
+  assert.deepEqual(await links("#subtitle"), [docs("tmasac")]);
+  assert.deepEqual(await links("#scores"), []);
+  await open("transfer");
+  assert.deepEqual(await links("#subtitle"), [docs("tmasac__slstm")]);
+  await open("thesis");
+  const thesis = await links("#thesis-matrix");
+  assert.equal(thesis.length, 6);
+  for (const url of thesis) assert.match(url, /MSc%20Thesis\.pdf#page=4[4-9]$/);
+  await page.locator("#research-link").click();
+  await page.locator("#kl-means").waitFor();
+  assert.deepEqual(await links("#kl-means"), ["mappo__shared", "mat_ind__shared", "mat_qcx__shared"].map(docs));
+}
+
 async function checkNavigation(page) {
   const nav = page.locator("header nav").first();
   const links = ["Timeline", "Experiments", "Compare runs"];
@@ -55,6 +83,8 @@ async function check(page) {
   page.setDefaultTimeout(5000);
   await page.goto(file + "#task=SwarmBots-POWallMedium-v0&runs=");
   await page.locator("#empty").waitFor();
+  assert.equal(await page.locator("#list .method-link").count(), 10);
+  assert.equal(await page.locator("#list label .method-link").count(), 0);
   for (const [term, count] of [["seed 42", 10], ["0.99", 3], ["tmasac γ=0.99 43", 1]]) {
     await page.locator("#query").fill(term);
     assert.equal(await page.locator("#list [data-run]").count(), count);
@@ -119,6 +149,7 @@ async function check(page) {
   assert(await page.locator("#empty").isVisible());
   assert(await page.locator("#csv-out").isDisabled());
   await checkNavigation(page);
+  await checkMethods(page);
   assert.deepEqual(issues, []);
 }
 

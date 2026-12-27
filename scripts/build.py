@@ -190,6 +190,9 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
             cells[task] = runs
         matrix.append(dict(label=label, variant=variant, model=model, gamma=gamma, cells=cells))
     require(not groups, "Unlisted method or model")
+    variants = {row["variant"] for row in matrix}
+    if len(variants) == 1:
+        common["variant"] = variants.pop()
     notes = comparison_notes(history, common["source_revision"], set(tasks), max(ends))
     report = path.with_suffix(".csv")
     if refresh_csv:
@@ -305,7 +308,7 @@ def build(refresh_csv: bool) -> None:
         (SITE / page).write_text(template.replace(marker, header), encoding="utf-8")
     for name in (
         "styles.css", "dashboard.js", "timeline.js", "research.js", "transfer.js", "thesis.js", "swarmbots.svg",
-        "compare.css", "compare.js", "comparison-plot.js",
+        "compare.css", "compare.js", "comparison-plot.js", "method-links.js",
     ):
         shutil.copyfile(web / name, SITE / name)
     configs = json.loads((DATA / "studies.json").read_text(encoding="utf-8"))

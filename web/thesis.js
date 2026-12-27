@@ -12,7 +12,7 @@ function showThesis(archive, section) {
   const content = $("thesis-content");
   const metricButtons = $("thesis-metric");
   const tasks = {"PO-wall": "PO Wall Medium", "Find-opening": "FindOpening"};
-  const doc = "https://dominikbaron.eu/thesis/MSc%20Thesis.pdf#page=";
+  const doc = thesisPdf;
   const source = (id, page) => '<a href="' + doc + page + '">Table ' + id + ' ↗</a>';
   const pair = ([mean, sd], pct = false, digits = 2) =>
     mean.toFixed(digits) + (pct ? "%" : "") + ' <span>± ' + sd.toFixed(digits) + '</span>';
@@ -36,7 +36,8 @@ function showThesis(archive, section) {
   function trainingTable(label, items, first = "method", heading = "Method") {
     return table(label, [heading, "Runs", "Return", "Success"], items.map(r => {
       const digits = r.method === "R-MAT-IND" ? 3 : 2;
-      return [esc(r[first]).replace("x", " × "), r.n, pair(r.return), pair(r.success_percent, true, digits)];
+      const name = first === "method" ? thesisMethodLink(r.method) : esc(r[first]).replace("x", " × ");
+      return [name, r.n, pair(r.return), pair(r.success_percent, true, digits)];
     }));
   }
 
@@ -58,14 +59,14 @@ function showThesis(archive, section) {
           '" aria-label="' + esc(description) + '" style="' + shade(intensity) + '">' +
           pair(item[key()], Boolean(index)) + '</button></td>';
       });
-      return '<tr><th scope="row">' + esc(method) + '</th>' + buttons.join("") + '</tr>';
+      return '<tr><th scope="row">' + thesisMethodLink(method) + '</th>' + buttons.join("") + '</tr>';
     });
     const grid = '<table id="thesis-matrix" aria-label="Thesis training performance"><thead><tr>' +
       '<th scope="col">Method</th>' + headings.join("") + '</tr></thead><tbody>' + cells.join("") +
       '</tbody></table><div class="legend"><span>' + (index ? "0%" : "Low") +
       ' <i class="ramp"></i> ' + (index ? "100%" : "High within task") + '</span>Mean ± SD across runs</div>';
     content.innerHTML = '<div class="panels">' + panel("Training at 100M transitions", source("5.1", 59), grid,
-      "Each cell shows the mean of five runs, except for TMASAC+sLSTM on FindOpening (ten runs). Selecting a cell displays its training curve.") +
+      "Each cell shows the mean of five runs, except for TMASAC+sLSTM on FindOpening (ten runs). Select a score for its training curve or a method for its description in the thesis (PDF).") +
       '<section class="panel" id="thesis-detail"><div id="thesis-selected" aria-live="polite"></div>' +
       '<div class="chart-head"><h3 id="thesis-chart-label"></h3><span>1M intervals</span></div>' +
       '<div id="thesis-plot"></div><p class="chart-note">Environment transitions · Shading shows one population standard deviation across runs. Success bands are clipped to 0–100%.</p></section></div>' +
@@ -115,8 +116,8 @@ function showThesis(archive, section) {
       source("5.2", 64), table("Frozen policies by robot count", ["Robots", ...Object.values(tasks)], rows),
       "Mean success ± population SD across checkpoints. Training used four or five robots. Evaluation used new configurations at every swarm size.") +
       panel("Deterministic evaluation", "69,120 episodes",
-        '<div class="thesis-text"><h3>PO Wall Medium</h3><p>Five feedforward TMASAC policies were evaluated over 512 episodes per policy and swarm size.</p>' +
-        '<h3>FindOpening</h3><p>Ten TMASAC+sLSTM policies each completed the same number of episodes per size.</p>' +
+        '<div class="thesis-text"><h3>PO Wall Medium</h3><p>Five feedforward ' + thesisMethodLink("TMASAC") + ' policies were evaluated over 512 episodes per policy and swarm size.</p>' +
+        '<h3>FindOpening</h3><p>Ten ' + thesisMethodLink("TMASAC+sLSTM") + ' policies each completed the same number of episodes per size.</p>' +
         '<h3>Checkpoint selection</h3><p>The policies remained fixed during evaluation. The thesis describes final checkpoints. The archive identifies one FindOpening file as <code>model_best.pt</code>.</p>' +
         '<h3>Scope</h3><p>The <a href="#transfer">alpha transfer study</a> used different policies and initial conditions. It also evaluated sampled actions.</p></div>') + '</div>';
   }
@@ -129,7 +130,7 @@ function showThesis(archive, section) {
     ]);
     content.innerHTML = panel("Disconnected starts · Deterministic evaluation", source("C.4", 90),
       table("Success and connection events", ["Wall", "4 robots", "5 robots", "Pooled", "Conn. per robot"], rows),
-      "Each condition used five feedforward TMASAC checkpoints and 512 episodes per checkpoint and swarm size. The ± values give the population SD across checkpoints in percentage points. The last column counts successful connections per robot per episode across both sizes.") +
+      "Each condition used five feedforward " + thesisMethodLink("TMASAC") + " checkpoints and 512 episodes per checkpoint and swarm size. The ± values give the population SD across checkpoints in percentage points. The last column counts successful connections per robot per episode across both sizes.") +
       '<div class="thesis-columns">' + panel("Hard wall · Training at 150M", '<a href="' + doc + '89">§ C.3 ↗</a>',
         trainingTable("Hard wall after fine-tuning", tables.disconnected_hard_train_150m, "control", "Control"),
         "Mean ± population SD of the final ten smoothed training values per run.") +
@@ -141,7 +142,7 @@ function showThesis(archive, section) {
   function ablations() {
     function returns(type, name, columns, reference) {
       const rows = tables.ablations.filter(a => a.ablation === type).map(r =>
-        [tasks[r.task] + '<small>' + esc(r.method) + '</small>', pair(r.standard_return), pair(r.control_return),
+        [tasks[r.task] + '<small>' + thesisMethodLink(r.method) + '</small>', pair(r.standard_return), pair(r.control_return),
           (r.relative_change_percent > 0 ? "+" : "") + r.relative_change_percent.toFixed(1) + "%"]);
       return panel(name, reference, table(name, ["Task", ...columns, "Change"], rows));
     }
@@ -162,7 +163,7 @@ function showThesis(archive, section) {
   }
 
   function protocol() {
-    const params = tables.params_millions.map(r => [esc(r.method), ...[r.actor, r.critic, r.nop, r.total].map(v => v.toFixed(3))]);
+    const params = tables.params_millions.map(r => [thesisMethodLink(r.method), ...[r.actor, r.critic, r.nop, r.total].map(v => v.toFixed(3))]);
     content.innerHTML = '<div class="thesis-columns">' +
       panel("Thesis model sizes", source("C.2", 86),
         table("Trainable parameters in millions", ["Method", "Policy", "Critic", "NOP", "Total"], params),

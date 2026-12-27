@@ -135,6 +135,9 @@ function showPage() {
   task = Object.keys(study.tasks)[0];
   $("title").textContent = study.title;
   $("subtitle").textContent = study.description;
+  if (study.variant) {
+    $("subtitle").insertAdjacentHTML("beforeend", " " + methodLink(study.variant, "Model architecture ↗"));
+  }
   $("csv").href = study.key + ".csv";
   $("raw").href = study.key + ".zip";
   $("height").hidden = !study.tasks[wallId];
@@ -147,6 +150,9 @@ function showPage() {
   }
   const count = study.seeds.length * study.rows.length * Object.keys(study.tasks).length;
   $("runs").textContent = count + " runs · " + millions(study.total_timesteps) + " steps per run (target)";
+  $("hint").textContent = "Select a score to view training curves and results by seed." +
+    (study.variant ? "" : " Method names link to current architectures.") +
+    (study.architecture_note ? " " + study.architecture_note : "");
   renderNotes();
   renderMatrix();
 }
@@ -185,7 +191,7 @@ function renderMatrix() {
       '</small></span><b>' + esc(shortLabels[key] ?? label) + '</b></th>';
   });
   if (single) headers.unshift(...study.seeds.map(s => '<th scope="col">Seed ' + s + '</th>'));
-  $("scores").innerHTML = '<thead><tr><th scope="col">Method</th>' + headers.join("") +
+  $("scores").innerHTML = '<thead><tr><th scope="col">' + (study.variant ? "Setting" : "Method") + '</th>' + headers.join("") +
     '</tr></thead><tbody>' + study.rows.map((r, i) => {
       const cells = tasks.map((key, j) => {
         const {mean, spread, t} = columns[j][i];
@@ -198,7 +204,8 @@ function renderMatrix() {
       });
       if (single) cells.unshift(...r.cells[task].map(run =>
         '<td class="seed-value">' + valueLabel(score(run, task)[metric]) + '</td>'));
-      return '<tr><th scope="row" title="' + esc(r.variant) + '">' + esc(r.label) +
+      const label = study.variant ? esc(r.label) : methodLink(r.variant, r.label);
+      return '<tr><th scope="row" title="' + esc(r.variant) + '">' + label +
         '</th>' + cells.join("") + '</tr>';
     }).join("") + '</tbody>';
   $("scale").innerHTML = (metric ? "0%" : "Low") + '<span class="ramp"></span>' +

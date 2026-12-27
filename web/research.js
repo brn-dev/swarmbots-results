@@ -44,7 +44,7 @@ function showKL(rows) {
     const value = values => index === 0 ? average(values) : values[index - 1];
     $("kl-means").innerHTML = rows.map(row => {
       const small = value(row.small), large = value(row.large);
-      return '<tr><th scope="row">' + esc(row.label) + '</th>' + cell(small) + cell(large) +
+      return '<tr><th scope="row">' + methodLink(row.variant, row.label) + '</th>' + cell(small) + cell(large) +
         '<td>' + (large / small).toFixed(2) + '×</td></tr>';
     }).join("");
     $("kl-caption").textContent = (index === 0 ? "Mean across three seeds" : "Seed " + buttons[index].textContent) +
