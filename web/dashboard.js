@@ -165,11 +165,19 @@ function valueLabel(value) {
   return value.toFixed(2) + (metric ? "%" : "");
 }
 
+const scoreColors = [[241,247,247], [146,220,215], [0,105,99]];
+document.documentElement.style.setProperty("--score-colors", scoreColors.map(rgb => "rgb(" + rgb.join(",") + ")").join(","));
+
 function shade(fraction) {
-  const colors = [[241,245,244], [154,217,196], [8,100,88]];
   const start = fraction < 0.5 ? 0 : 1;
-  const rgb = colors[start].map((c, i) => Math.round(c + (colors[start+1][i] - c) * (fraction*2 - start)));
-  return "background:rgb(" + rgb.join(",") + ");color:" + (fraction >= 0.78 ? "white" : "#102f31");
+  const rgb = scoreColors[start].map((c, i) => Math.round(c + (scoreColors[start+1][i] - c) * (fraction*2 - start)));
+  // Choose the higher contrast text color from the rendered sRGB background.
+  const [r, g, b] = rgb.map(channel => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126*r + 0.7152*g + 0.0722*b;
+  return "background:rgb(" + rgb.join(",") + ");color:" + (luminance < 0.179 ? "white" : "black");
 }
 
 function renderMatrix() {

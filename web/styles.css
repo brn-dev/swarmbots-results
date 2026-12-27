@@ -1,5 +1,5 @@
 :root {
-  --ink:#142d30; --slate:#51646a; --green:#105e52; --line:#dbe4e2;
+  --ink:#142d30; --slate:#51646a; --teal:#006e6a; --cyan:#10b3aa; --tint:#dff7f5; --line:#d6e5e4;
   --seed0:#007b73; --seed1:#c46618; --seed2:#6851be;
   font:15px/1.45 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   color:var(--ink); background:#f5f7f6; font-variant-numeric:tabular-nums;
@@ -7,13 +7,14 @@
 * {box-sizing:border-box}
 [hidden] {display:none!important}
 body,h1,h2,h3,p {margin:0}
-a {color:var(--green); text-decoration:none}
+::selection {background:#abeee9; color:var(--ink)}
+a {color:var(--teal); text-decoration:none}
 a:hover {text-decoration:underline}
-.method-link {text-decoration:underline; text-decoration-color:#8cb9ae; text-underline-offset:3px}
+.method-link {text-decoration:underline; text-decoration-color:#73bcb8; text-underline-offset:3px}
 .method-link:hover,.method-link:focus-visible {text-decoration-color:currentColor}
 #subtitle .method-link {display:inline-block; font-size:14px; font-weight:600; margin-left:4px}
 button,select {font:inherit; color:inherit; background:none; border:none; cursor:pointer}
-button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,#chart:focus-visible {outline:3px solid #337dc5; outline-offset:2px}
+button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,#chart:focus-visible {outline:3px solid var(--teal); outline-offset:2px}
 .wrap {width:min(1360px,94%); margin:auto}
 header,#studies {background:white; border-bottom:1px solid var(--line)}
 .top,nav,.brand,.controls,.downloads,.downloads a,.heading,.switch,.section-title,.legend,.chart-head,footer,#scale {display:flex; align-items:center}
@@ -24,13 +25,13 @@ header,#studies {background:white; border-bottom:1px solid var(--line)}
 nav a,.external {color:var(--slate); font-weight:600; font-size:14px}
 nav a {display:flex; align-items:center; justify-content:center; border-block:3px solid transparent; white-space:nowrap}
 nav small {color:var(--slate); font-size:11px; font-weight:400}
-nav a[aria-current] {color:var(--green); border-bottom-color:currentColor}
-nav a:hover {color:var(--green); text-decoration:none; background:#f4f8f7}
+nav a[aria-current] {color:var(--teal); border-bottom-color:var(--cyan)}
+nav a:hover {color:var(--teal); text-decoration:none; background:#eff9f8}
 nav :is(a,button):focus-visible {outline-offset:-3px}
 #study-strip {display:flex; align-items:center; min-height:60px}
-#study-list a[aria-current] {background:#f0f7f5}
-#study-strip button {flex:none; display:grid; place-items:center; width:40px; height:44px; padding:0; border-radius:8px; color:var(--green)}
-#study-strip button:enabled:hover {background:#e9f2ef}
+#study-list a[aria-current] {background:var(--tint)}
+#study-strip button {flex:none; display:grid; place-items:center; width:40px; height:44px; padding:0; border-radius:8px; color:var(--teal)}
+#study-strip button:enabled:hover {background:var(--tint)}
 #study-strip button:disabled {color:#b4c3bf; cursor:default}
 #study-list {display:flex; flex:1; position:relative; min-width:0; align-self:stretch; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x mandatory; overscroll-behavior-x:contain}
 #study-list::-webkit-scrollbar {display:none}
@@ -42,7 +43,7 @@ nav :is(a,button):focus-visible {outline-offset:-3px}
 .brand img {color-scheme:light}
 .heading,.section-title,.legend,.chart-head {justify-content:space-between; gap:12px}
 .heading {padding:26px 0 15px}
-.eyebrow {color:var(--green); font-size:11px; font-weight:700; letter-spacing:1.55px; text-transform:uppercase}
+.eyebrow {color:var(--teal); font-size:11px; font-weight:700; letter-spacing:1.55px; text-transform:uppercase}
 h1 {font-size:clamp(28px,3vw,40px); line-height:1.2; margin:4px 0 7px; font-weight:650; letter-spacing:-1.4px}
 #subtitle {color:var(--slate); max-width:790px; font-size:15px}
 #provenance {display:flex; flex-wrap:wrap; gap:5px 12px; color:#5c696c; font-size:13px; margin:6px 0 10px}
@@ -62,12 +63,12 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.2; margin:4px 0 7px; font-weig
 .review {color:var(--slate); font-size:12px; margin-bottom:13px}
 .downloads {gap:10px; flex-shrink:0}
 .downloads a {padding:10px 15px; font-size:13px; font-weight:600; gap:8px; border-radius:8px; border:1px solid #bacdc8; background:white}
-#csv,#note-csv {background:var(--green); border-color:var(--green); color:white}
+#csv,#note-csv {background:var(--cyan); border-color:var(--cyan); color:var(--ink)}
 .downloads a:hover {box-shadow:0 2px 6px #163c3620; text-decoration:none; filter:brightness(.95)}
 .controls {gap:14px; margin-bottom:16px; flex-wrap:wrap}
-.switch {border:1px solid #cdd9d7; padding:3px; border-radius:9px; background:#e9efed}
+.switch {border:1px solid #cdd9d7; padding:3px; border-radius:9px; background:#e6f0ef}
 .switch button,#wall {border-radius:6px; font-size:13px; font-weight:600; color:var(--slate); padding:7px 16px}
-.switch button:hover {color:var(--green)}
+.switch button:hover {color:var(--teal)}
 .switch button[aria-pressed=true] {background:white; color:var(--ink); box-shadow:0 1px 3px #153d3926}
 #height {margin-left:auto; color:var(--slate); font-size:13px}
 #wall {color:var(--ink); background:white; border:1px solid #cdd9d7; margin-left:6px; padding:10px}
@@ -92,13 +93,13 @@ th {text-align:left; font-weight:600; font-size:13px}
 #scores td {padding:0; width:20%; min-width:91px}
 #scores small {display:block; font-size:11px; font-weight:400; color:var(--slate); margin-top:1px}
 .tile {position:relative; border-radius:6px; width:100%; padding:6px 2px; min-height:48px; display:block; font-size:15px; font-weight:600; line-height:1.23}
-.tile span {display:block; font-size:11px; font-weight:400; opacity:.87; margin-top:2px}
+.tile span {display:block; font-size:11px; font-weight:400; margin-top:2px}
 .tile:hover {box-shadow:inset 0 0 0 1.5px #184946}
 .tile[aria-pressed=true] {outline:2px solid #103a38; outline-offset:1px; box-shadow:inset 0 0 0 1.5px white}
-.tile[aria-pressed=true]:focus-visible {outline-color:#337dc5}
+.tile[aria-pressed=true]:focus-visible {outline-color:var(--teal)}
 .legend {flex-wrap:wrap; margin-top:13px}
 #scale {gap:8px}
-.ramp {height:10px; width:112px; border-radius:4px; background:linear-gradient(to right,#f1f5f4,#9ad9c4,#086458)}
+.ramp {height:10px; width:112px; border-radius:4px; background:linear-gradient(to right,var(--score-colors))}
 #hint {margin-top:12px}
 .detail {display:flex; flex-direction:column}
 .detail h2 {margin-top:4px; font-size:21px}
@@ -127,7 +128,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 .thesis-source a {white-space:nowrap}
 .thesis-warning {margin-bottom:18px; padding:13px 17px; background:#fffaf4; border:1px solid #e8d9c9; border-radius:9px; color:#624d41}
 .thesis-warning strong {color:#814227}
-#thesis .downloads a:first-child {background:var(--green); color:white; border-color:var(--green)}
+#thesis .downloads a:first-child {background:var(--cyan); color:var(--ink); border-color:var(--cyan)}
 #thesis .section-title span {font-size:13px; white-space:nowrap}
 #thesis .panels,.thesis-columns {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start}
 .thesis-columns>div {min-width:0}
@@ -142,7 +143,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 #thesis-matrix td {padding:0}
 #thesis .ramp {display:inline-block; margin:0 4px; vertical-align:middle}
 #thesis-plot {margin:10px 0 6px}
-#thesis-plot:focus-visible {outline:3px solid #337dc5}
+#thesis-plot:focus-visible {outline:3px solid var(--teal)}
 .archive-table {border-spacing:0; line-height:1.55}
 .archive-table :is(td,th) {border-bottom:1px solid var(--line); padding:9px 6px; text-align:right}
 .archive-table tbody tr:last-child>* {border:0}
@@ -177,10 +178,10 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 #size-plot {position:relative; height:275px; margin-top:15px}
 #size-plot svg {fill:var(--slate); font:12px "Segoe UI",sans-serif; display:block}
 #size-plot button {position:absolute; inset-block:0; display:flex; align-items:end; justify-content:center}
-#size-plot button:hover {background:#0b6d5608}
-#size-plot button[aria-pressed=true] span {background:var(--green); color:white}
+#size-plot button:hover {background:#10b3aa12}
+#size-plot button[aria-pressed=true] span {background:var(--cyan); color:var(--ink)}
 #size-plot button span {display:block; width:30px; border-radius:5px; padding:6px; margin-bottom:4px; font-size:14px; font-weight:600}
-#size-study .det {color:#006d65}
+#size-study .det {color:var(--teal)}
 #size-study .sto {color:#ad451a}
 #size-study .sto polyline {stroke-dasharray:6 5}
 .size-key,.size-key>* {display:flex; align-items:center; gap:7px; flex-wrap:wrap}
@@ -193,7 +194,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 #size-study th,#size-study td {text-align:right; padding:6px 4px; border-bottom:1px solid var(--line)}
 #size-study th:first-child {text-align:left}
 #size-study thead th {font-size:12px; color:var(--slate)}
-#size-detail tbody tr:last-child,#size-table tr.selected {background:#edf5f2; font-weight:600}
+#size-detail tbody tr:last-child,#size-table tr.selected {background:#e7f8f7; font-weight:600}
 #size-detail h3:not(:first-of-type) {margin-top:20px}
 #size-detail td small {display:block; font-size:11px; color:var(--slate)}
 #size-detail dl {margin:8px 0 0; font-size:14px}
@@ -209,7 +210,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
   #size-plot svg {font-size:11px}
   #size-table :is(th,td) {padding:7px 4px}
   #size-table th:first-child {position:sticky; left:0; background:white}
-  #size-table tr.selected th {background:#edf5f2}
+  #size-table tr.selected th {background:#e7f8f7}
   #size-detail table {font-size:13px}
   #size-study .section-title {flex-wrap:wrap; gap:5px}
   .size-key {font-size:12px; gap:6px 12px}
@@ -234,7 +235,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 #kl-results th:first-child {text-align:left}
 #kl-results th {font-size:14px}
 #kl-results thead th {font-size:13px; color:var(--slate)}
-#kl-results td:last-child {color:var(--green); font-weight:650}
+#kl-results td:last-child {color:var(--teal); font-weight:650}
 #kl-results td span {display:grid; grid-template-columns:1fr 4ch; align-items:center; gap:12px}
 #kl-results td span::before {content:""; height:9px; border-radius:3px; background:linear-gradient(to right, var(--bar) var(--width), #edf2f1 var(--width))}
 #kl-results td:is(:nth-child(2),:nth-child(3)) {padding-left:4%}
@@ -244,7 +245,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 #kl-results th:first-child {width:18%}
 #kl-caption {font-size:13px; color:var(--slate); margin-top:10px}
 #measurement {border:0; border-top:1px solid var(--line); padding:0; border-radius:0}
-#measurement summary {color:var(--green); padding:16px 0 0}
+#measurement summary {color:var(--teal); padding:16px 0 0}
 #method-text p {margin-top:10px; color:var(--slate); font-size:14px}
 #note-setup {margin:12px 0 0}
 #note-setup div {display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:14px; padding:9px 0}
@@ -276,11 +277,11 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 #timeline-caption,.event p,.windows p {color:var(--slate)}
 .timeline-layout {display:grid; grid-template-columns:minmax(0,2.1fr) minmax(325px,1fr); align-items:start; gap:4%}
 .event-controls,.event-meta,.window {display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
-#order {font-size:13px; font-weight:600; color:var(--green); padding:7px 0}
+#order {font-size:13px; font-weight:600; color:var(--teal); padding:7px 0}
 #order:hover {text-decoration:underline}
 #event-count {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
 #events {padding:0; margin:21px 0 0; list-style:none}
-.event {--accent:#155d53; --tint:#e4f2ee; display:grid; grid-template-columns:115px 1fr}
+.event {--accent:var(--teal); display:grid; grid-template-columns:115px 1fr}
 .event.study {--accent:#5841a4; --tint:#efebfb}
 .event.release {--accent:#874126; --tint:#f9ede4}
 .event-date {font-size:14px; font-weight:600; padding-top:20px; white-space:nowrap}

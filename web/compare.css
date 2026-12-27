@@ -2,9 +2,9 @@
 .note, #counts, .bulk, .group-info, #references p, #records {font-size:12px}
 #counts {margin-left:6px; font-weight:400; letter-spacing:0}
 input,select {font:inherit; color:var(--ink); min-width:0}
-input[type=checkbox] {width:16px; height:16px; accent-color:var(--green); margin:0; cursor:pointer}
+input[type=checkbox] {width:16px; height:16px; accent-color:var(--teal); margin:0; cursor:pointer}
 label,button {font-size:13px; cursor:pointer}
-input:focus-visible {outline:3px solid #337dc5; outline-offset:2px}
+input:focus-visible {outline:3px solid var(--teal); outline-offset:2px}
 button:disabled, input:disabled {opacity:.55; cursor:default}
 select,#url,.actions button,#suggest,.search {
   border-radius:8px; border:1px solid #c7d6d3; padding:8px 10px; background:white;
@@ -13,9 +13,9 @@ select,#url,.actions button,#suggest,.search {
 .actions,.actions button,.bulk,.chooser-head,.group label,.group-info,.search,.tools,
 .tools label,.images,.seeds,#key,#key button,#references label,#settings label {display:flex; align-items:center; gap:8px}
 .actions button,#suggest {font-weight:600; padding:10px 15px}
-.actions .primary,#suggest {color:white; background:var(--green); border-color:var(--green)}
+.actions .primary,#suggest {color:var(--ink); background:var(--cyan); border-color:var(--cyan)}
 .actions button:enabled:hover,#suggest:hover {filter:brightness(.94)}
-.link {font-weight:600; color:var(--green); padding:4px 0}
+.link {font-weight:600; color:var(--teal); padding:4px 0}
 .link:enabled:hover,.reveal:hover {text-decoration:underline}
 .workspace {display:grid; grid-template-columns: minmax(330px, .39fr) minmax(0,1fr); gap:18px; align-items:start}
 .results {display:grid; gap:16px; min-width:0; grid-template-columns:minmax(0,1fr)}
@@ -39,15 +39,15 @@ aside.panel {padding:18px; position:sticky; top:10px; max-height:calc(100dvh - 2
 .group label {font-size:14px; font-weight:600; color:var(--ink)}
 .method-row {display:flex; align-items:center; gap:4px}
 .method-row .method-link {display:grid; place-items:center; min-width:26px; min-height:26px; text-decoration:none; border-radius:5px}
-.method-row .method-link:hover {background:#e1f3eb}
+.method-row .method-link:hover {background:var(--tint)}
 .method-row small {margin-left:auto; font-size:12px; font-weight:500; white-space:nowrap}
 .group-info {margin:7px 0 0 24px; justify-content:space-between; flex-wrap:wrap}
 .seeds {gap:4px; flex-wrap:wrap}
 .seeds button {font-size:12px; border:1px solid var(--line); border-radius:5px; background:white; padding:4px 7px; color:var(--slate)}
-.seeds button:hover {border-color:var(--green)}
-.seeds button[aria-pressed=true] {border-color:#b1d6cb; background:#e1f3eb; font-weight:650; color:#0a5849}
+.seeds button:hover {border-color:var(--teal)}
+.seeds button[aria-pressed=true] {border-color:#7bcac5; background:var(--tint); font-weight:650; color:var(--teal)}
 #references details,#sources {margin:10px 0 0; border:0; border-top:1px solid var(--line); border-radius:0; padding:0}
-#references summary,#sources summary {font-size:13px; padding:13px 0 2px; color:var(--green)}
+#references summary,#sources summary {font-size:13px; padding:13px 0 2px; color:var(--teal)}
 #references p {margin:7px 0 10px; color:var(--slate)}
 #references label {padding:5px 0}
 #warning,#notice {font-size:14px; color:#79421f; background:#fffaf4; border:1px solid #e8d9c9; border-radius:10px; padding:12px 16px}
@@ -80,7 +80,7 @@ th i {margin-right:7px}
 #final td {font-weight:600; font-size:15px; white-space:nowrap}
 #final small {font-weight:400; font-size:12px}
 .reveal {padding:0; text-align:left}
-.reveal::after {content:"▸"; margin-left:6px; color:var(--green)}
+.reveal::after {content:"▸"; margin-left:6px; color:var(--teal)}
 .expanded .reveal::after {content:"▾"}
 #final tbody:not(.expanded) .individual {display:none}
 #final .individual :is(td,th) {font-size:12px; font-weight:400; color:var(--slate); background:#f7faf9; padding:6px 9px}
