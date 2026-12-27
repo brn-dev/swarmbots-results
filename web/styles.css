@@ -1,5 +1,5 @@
 :root {
-  --ink:#142d30; --slate:#51646a; --teal:#006e6a; --teal-dark:#005e5b; --cyan:#10b3aa; --on-cyan:#0e292b; --tint:#dff7f5; --line:#d6e5e4;
+  --ink:#142d30; --slate:#51646a; --teal:#006e6a; --teal-dark:#005e5b; --cyan:#10b3aa; --cyan-fill:#00827c; --on-cyan:#fff; --tint:#dff7f5; --line:#d6e5e4;
   --seed0:#007b73; --seed1:#c46618; --seed2:#6851be;
   font:15px/1.45 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   color:var(--ink); background:#f5f7f6; font-variant-numeric:tabular-nums;
@@ -63,8 +63,9 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.2; margin:4px 0 7px; font-weig
 .review {color:var(--slate); font-size:12px; margin-bottom:13px}
 .downloads {gap:10px; flex-shrink:0}
 .downloads a {padding:10px 15px; font-size:13px; font-weight:600; gap:8px; border-radius:8px; border:1px solid #bacdc8; background:white}
-#csv,#note-csv {background:var(--cyan); border-color:var(--cyan); color:var(--on-cyan)}
-.downloads a:hover {box-shadow:0 2px 6px #163c3620; text-decoration:none; filter:brightness(.95)}
+.downloads a:first-child {background:var(--cyan-fill); border-color:var(--cyan-fill); color:var(--on-cyan)}
+.downloads a:hover {box-shadow:0 2px 6px #163c3620; text-decoration:none; background:#f2f2f2}
+.downloads a:first-child:hover {background:var(--teal); border-color:var(--teal)}
 .controls {gap:14px; margin-bottom:16px; flex-wrap:wrap}
 .switch {border:1px solid #cdd9d7; padding:3px; border-radius:9px; background:#e6f0ef}
 .switch button,#wall {border-radius:6px; font-size:13px; font-weight:600; color:var(--slate); padding:7px 16px}
@@ -128,7 +129,6 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 .thesis-source a {white-space:nowrap}
 .thesis-warning {margin-bottom:18px; padding:13px 17px; background:#fffaf4; border:1px solid #e8d9c9; border-radius:9px; color:#624d41}
 .thesis-warning strong {color:#814227}
-#thesis .downloads a:first-child {background:var(--cyan); color:var(--on-cyan); border-color:var(--cyan)}
 #thesis .section-title span {font-size:13px; white-space:nowrap}
 #thesis .panels,.thesis-columns {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start}
 .thesis-columns>div {min-width:0}
@@ -179,7 +179,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 #size-plot svg {fill:var(--slate); font:12px "Segoe UI",sans-serif; display:block}
 #size-plot button {position:absolute; inset-block:0; display:flex; align-items:end; justify-content:center}
 #size-plot button:hover {background:#10b3aa12}
-#size-plot button[aria-pressed=true] span {background:var(--cyan); color:var(--on-cyan)}
+#size-plot button[aria-pressed=true] span {background:var(--cyan-fill); color:var(--on-cyan)}
 #size-plot button span {display:block; width:30px; border-radius:5px; padding:6px; margin-bottom:4px; font-size:14px; font-weight:600}
 #size-study .det {color:var(--teal)}
 #size-study .sto {color:#ad451a}

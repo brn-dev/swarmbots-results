@@ -13,8 +13,9 @@ select,#url,.actions button,#suggest,.search {
 .actions,.actions button,.bulk,.chooser-head,.group label,.group-info,.search,.tools,
 .tools label,.images,.seeds,#key,#key button,#references label,#settings label {display:flex; align-items:center; gap:8px}
 .actions button,#suggest {font-weight:600; padding:10px 15px}
-.actions .primary,#suggest {color:var(--on-cyan); background:var(--cyan); border-color:var(--cyan)}
-.actions button:enabled:hover,#suggest:hover {filter:brightness(.94)}
+.actions .primary,#suggest {color:var(--on-cyan); background:var(--cyan-fill); border-color:var(--cyan-fill)}
+.actions button:enabled:hover {background:#f0f0f0}
+.actions .primary:enabled:hover,#suggest:hover {background:var(--teal); border-color:var(--teal)}
 .link {font-weight:600; color:var(--teal); padding:4px 0}
 .link:enabled:hover,.reveal:hover {text-decoration:underline}
 .workspace {display:grid; grid-template-columns: minmax(330px, .39fr) minmax(0,1fr); gap:18px; align-items:start}
