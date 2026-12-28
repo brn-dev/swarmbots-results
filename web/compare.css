@@ -43,6 +43,7 @@ aside.panel {padding:18px; position:sticky; top:10px; max-height:calc(100dvh - 2
 .method-row .method-link:hover {background:var(--tint); color:var(--teal-dark)}
 .method-row small {margin-left:auto; font-size:12px; font-weight:500; white-space:nowrap}
 .group-info {margin:7px 0 0 24px; justify-content:space-between; flex-wrap:wrap}
+.group-info strong {display:block; color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums}
 .seeds {gap:4px; flex-wrap:wrap}
 .seeds button {font-size:12px; border:1px solid var(--line); border-radius:5px; background:white; padding:4px 7px; color:var(--slate)}
 .seeds button:hover {border-color:var(--teal)}
@@ -119,7 +120,7 @@ th i {margin-right:7px}
   .tools {gap:8px 12px}
   .tools label,.chooser-head .link,#settings label {font-size:12px}
   #key {gap:4px}
-  #key button {font-size:11px; padding:5px 6px}
+  #key button {font-size:11px; padding:5px 6px; display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; width:100%}
   #key small {font-size:10px}
   .images {margin-left:0}
   .tools {justify-content:space-between}

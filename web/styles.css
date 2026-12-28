@@ -1,6 +1,7 @@
 :root {
   --ink:#142d30; --slate:#51646a; --teal:#006e6a; --teal-dark:#005e5b; --cyan:#10b3aa; --cyan-fill:#00827c; --on-cyan:#fff; --tint:#dff7f5; --line:#d6e5e4;
   --seed0:#007b73; --seed1:#c46618; --seed2:#6851be;
+  --seed3:#3971bb; --seed4:#ae4164; --seed5:#668023; --seed6:#80604c; --seed7:#394453;
   font:15px/1.45 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   color:var(--ink); background:#f5f7f6; font-variant-numeric:tabular-nums;
 }
@@ -44,6 +45,16 @@ nav :is(a,button):focus-visible {outline-offset:-3px}
 .heading,.section-title,.legend,.chart-head {justify-content:space-between; gap:12px}
 .heading {padding:26px 0 15px}
 .eyebrow {color:var(--teal); font-size:11px; font-weight:700; letter-spacing:1.55px; text-transform:uppercase}
+.study-heading,#progress {display:flex; align-items:center; gap:9px; flex-wrap:wrap}
+.study-heading {gap:6px 15px}
+#progress {font-size:12px; color:var(--slate)}
+#progress progress {width:86px; height:6px; border:0; border-radius:4px; background:#d6e5e4; overflow:hidden}
+#progress progress::-webkit-progress-bar {background:#d6e5e4}
+#progress progress::-webkit-progress-value {background:var(--cyan-fill)}
+#progress progress::-moz-progress-bar {background:var(--cyan-fill)}
+.ongoing {display:inline-flex; align-items:center; gap:5px; background:#fff0dd; color:#884016; border-radius:5px; font-weight:600; padding:2px 7px}
+.ongoing::before {content:""; width:6px; height:6px; border-radius:50%; background:#bf581c}
+#study-list .ongoing {padding:0 4px; margin-right:3px; vertical-align:middle}
 h1 {font-size:clamp(28px,3vw,40px); line-height:1.2; margin:4px 0 7px; font-weight:650; letter-spacing:-1.4px}
 #subtitle {color:var(--slate); max-width:790px; font-size:15px}
 #provenance {display:flex; flex-wrap:wrap; gap:5px 12px; color:#5c696c; font-size:13px; margin:6px 0 10px}
@@ -68,9 +79,11 @@ h1 {font-size:clamp(28px,3vw,40px); line-height:1.2; margin:4px 0 7px; font-weig
 .downloads a:first-child:hover {background:var(--teal); border-color:var(--teal)}
 .controls {gap:14px; margin-bottom:16px; flex-wrap:wrap}
 .switch {border:1px solid #cdd9d7; padding:3px; border-radius:9px; background:#e6f0ef}
-.switch button,#wall {border-radius:6px; font-size:13px; font-weight:600; color:var(--slate); padding:7px 16px}
-.switch button:hover {color:var(--teal-dark)}
-.switch button[aria-pressed=true] {background:white; color:var(--ink); box-shadow:0 1px 3px #153d3926}
+.switch :is(button,a),#wall {border-radius:6px; font-size:13px; font-weight:600; color:var(--slate); padding:7px 16px}
+.switch :is(button,a):hover {color:var(--teal-dark)}
+.switch :is(button[aria-pressed=true],a[aria-current]) {background:white; color:var(--ink); box-shadow:0 1px 3px #153d3926}
+#cohorts {margin-left:auto}
+#cohorts a {border:0; line-height:normal}
 #height {margin-left:auto; color:var(--slate); font-size:13px}
 #wall {color:var(--ink); background:white; border:1px solid #cdd9d7; margin-left:6px; padding:10px}
 .panels {display:grid; grid-template-columns:minmax(0,2.1fr) minmax(340px,1fr); gap:18px}
@@ -95,6 +108,15 @@ th {text-align:left; font-weight:600; font-size:13px}
 #scores small {display:block; font-size:11px; font-weight:400; color:var(--slate); margin-top:1px}
 .tile {position:relative; border-radius:6px; width:100%; padding:6px 2px; min-height:48px; display:block; font-size:15px; font-weight:600; line-height:1.23}
 .tile span {display:block; font-size:11px; font-weight:400; margin-top:2px}
+.tile .partial {font-weight:600; margin-top:3px}
+.pending {background:#f2f3f4; border-radius:6px; color:#5d676e; text-align:center; font-size:12px; height:48px}
+.missing {color:var(--slate)}
+#scores.sweep .tile {min-height:64px}
+#finding {border-top:1px solid var(--line); margin-top:18px; padding-top:14px; font-size:14px}
+#finding p {margin:5px 0 9px; color:#3e5659; max-width:90ch}
+#finding a {font-weight:600;font-size:13px}
+#training-metric button {padding:5px 8px; font-size:12px}
+#training-metric:not([hidden]) + #step {white-space:nowrap; font-size:11px}
 .tile:hover {box-shadow:inset 0 0 0 1.5px #184946}
 .tile[aria-pressed=true] {outline:2px solid #103a38; outline-offset:1px; box-shadow:inset 0 0 0 1.5px white}
 .tile[aria-pressed=true]:focus-visible {outline-color:var(--teal)}
@@ -352,7 +374,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
   .heading {padding:21px 0 17px}
   #highlights,#reference {display:block; margin:4px 0 0 15px}
   .controls,#height {margin-left:0}
-  .switch button {font-size:12px; padding:7px 10px}
+  .switch :is(button,a) {font-size:12px; padding:7px 10px}
   .panel {padding:16px}
   .detail {display:flex; align-items:stretch}
   .chart-head {align-self:stretch; margin-top:18px; border-top:1px solid var(--line); padding-top:15px}
@@ -369,7 +391,8 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
   #study-list a {font-size:12px; padding:0 3px}
   nav small {font-size:10px}
   .controls {display:grid; grid-template-columns:1fr}
-  .switch button {flex:1}
+  .switch :is(button,a) {flex:1}
+  #cohorts {margin-left:0}
   #height {display:flex; align-items:center; justify-content:space-between}
   #height[hidden] {display:none}
   .section-title span {font-size:11px}
@@ -387,4 +410,23 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
   #scores b {display:inline; font-weight:600}
   .tile {font-size:clamp(10px,3vw,13px)}
   .tile span {font-size:10px}
+  .pending,.tile .partial {font-size:clamp(9px,2.65vw,11px)}
+  #study-list .ongoing {padding:0 3px; margin-right:1px}
+  #study-list .ongoing::before {display:none}
+  #experiment:has(#progress:not([hidden])) #provenance span:nth-child(3) {padding:0; border:0}
+  #experiment:has(#progress:not([hidden])) #history:not([open]) #highlights {display:none}
+  #matrix-heading {font-size:16px}
+  #runs {text-align:right}
+  #training-metric button {white-space:nowrap; flex:auto}
+  #training-metric:not([hidden]) + #step {margin-left:auto}
+  #scores.sweep .tile {padding-inline:0}
+  #scores.sweep th {overflow-wrap:anywhere}
+  #scores.sweep :is(tbody,thead) th:first-child {width:24%}
+  #training-metric button {padding-inline:6px}
+  .chart-head {gap:6px;flex-wrap:wrap}
+  #finding {font-size:13px}
+  #progress progress {width:68px}
+}
+@media(min-width:771px) and (max-width:1040px) {
+  .detail:has(#training-metric:not([hidden])) #chart {margin-top:48px}
 }

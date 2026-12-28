@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const {runs, studies, tasks, thesis} = window.runCatalogue;
+  const {runs, studies, study_order, tasks, thesis} = window.runCatalogue;
   const $ = id => document.getElementById(id);
   $("compare-link").setAttribute("aria-current", "page");
   const esc = s => String(s).replaceAll("&", "&amp;").replaceAll('"', "&quot;")
@@ -9,6 +9,14 @@
   const unique = values => [...new Set(values)];
   const fmt = n => n.toLocaleString("en-US");
   const steps = n => n >= 1e6 ? fmt(n / 1e6) + "M" : fmt(n);
+  const isolationField = "units_without_connections_reward_weight";
+  const penalty = r => r.scenario_overrides[isolationField];
+  const model = r => r.model_scale.split(" ")[0];
+  const shortMethods = {mat_ind: "MAT-IND separate", mat_ind__shared: "MAT-IND shared"};
+  function revision(r) {
+    const [base, patch] = r.source_revision.replace(/^snapshot\./, "").split("+worktree.");
+    return base.slice(0,8) + (patch ? "+" + patch.slice(0,6) : "");
+  }
   const options = pairs => pairs.map(([v, s]) => `<option value="${esc(v)}">${esc(s)}</option>`).join("");
   const swatch = color => `<i style="background:${color}" aria-hidden="true"></i>`;
   const palette = ["#007b73","#bd5d13","#6851be","#2268ae","#b73d67","#5a771c","#9745a2","#96672a","#304959","#0099ab"];
@@ -43,27 +51,36 @@
 
   const groups = new Map();
   const search = new Map();
+  const pilotStudies = new Set(runs.filter(r => r.pilot).flatMap(r => r.studies));
   for (const run of runs) {
     if (!groups.has(run.config)) groups.set(run.config, []);
     groups.get(run.config).push(run);
-    search.set(run.fingerprint, [run.method, run.variant, run.seed, run.gamma, run.model_scale,
-      ...run.studies.map(id => studies[id]), run.source_revision, run.source_version, run.source_sha256,
+    search.set(run.fingerprint, [run.method, run.variant, shortMethods[run.variant], run.seed, run.gamma, run.model_scale,
+      ...run.studies.map(id => studies[id]), run.pilot ? "pilot" : "", revision(run), run.source_revision,
+      run.base_commit, run.source_version, run.source_sha256,
       run.fingerprint, run.checkpoint_sha256, run.first_training_date_utc, run.completion_date_utc,
       JSON.stringify(run.scenario_overrides), run.runtime.gpu].join(" ").toLowerCase());
   }
   for (const group of groups.values()) group.sort((a,b) => a.seed - b.seed);
-  const byStudy = (a,b) => studies[a[0].studies[0]].localeCompare(studies[b[0].studies[0]])
-    || a[0].method.localeCompare(b[0].method) || a[0].gamma - b[0].gamma;
+  const byStudy = ([a],[b]) => study_order.indexOf(a.studies[0]) - study_order.indexOf(b.studies[0])
+    || a.method.localeCompare(b.method) || a.model_scale.localeCompare(b.model_scale)
+    || a.gamma - b.gamma || (penalty(b) ?? 0) - (penalty(a) ?? 0);
   const selected = new Set(), references = new Set();
   const primary = "SwarmBots-POWallMedium-v0";
   let task, available, historical, matching, metric, testCase, generation = 0;
   let loaded = [], series = [];
   const selectedRows = () => available.flat().filter(r => selected.has(r.fingerprint));
   const shortId = run => run.fingerprint.slice(0,16);
+  const studyLabel = (r,id = r.studies[0]) => studies[id] + (penalty(r) === undefined ? "" : " " + penalty(r))
+    + (r.pilot ? " · Pilot" : "");
+  const description = r => `${r.method} · ${model(r)} · γ ${r.gamma} · ${studyLabel(r)}`;
+  const studyNames = study_order.map(key => studies[key]);
   const facets = [
-    ["Study", r => r.studies.map(k => studies[k])], ["Method", r => [r.method]],
+    ["Study", r => r.studies.map(k => studies[k]), (a,b) => studyNames.indexOf(a) - studyNames.indexOf(b)],
+    ["Method", r => [r.method]],
     ["Model", r => [r.model_scale]], ["Discount γ", r => [String(r.gamma)]],
-    ["Seed", r => [String(r.seed)]], ["Revision", r => [r.source_revision.slice(0,8)]]
+    ["Seed", r => [String(r.seed)]], ["Revision", r => [revision(r)]],
+    ["Isolation penalty", r => penalty(r) === undefined ? [] : [String(penalty(r))], (a,b) => b-a]
   ];
 
   function setTask(id) {
@@ -76,9 +93,10 @@
     colors.clear();
     testCase = "";
     $("query").value = "";
-    $("filters").innerHTML = facets.map(([label, values]) => {
-      const choices = unique(available.flatMap(group => group.flatMap(values))).sort();
-      return `<label>${label}<select><option value="">All</option>${options(choices.map(k => [k,k]))}</select></label>`;
+    $("filters").innerHTML = facets.map(([label, values, order], i) => {
+      const choices = unique(available.flatMap(group => group.flatMap(values))).sort(order);
+      if (!choices.length) return "";
+      return `<label>${label}<select data-facet="${i}"><option value="">All</option>${options(choices.map(k => [k,k]))}</select></label>`;
     }).join("");
     $("references").hidden = !historical.length;
     $("references").innerHTML = `<details><summary>Thesis reference curves</summary>
@@ -118,10 +136,11 @@
         if (match.length === 1) selected.add(match[0].fingerprint);
         else missing = true;
       }
-    } else if (params.get("study") === "transfer") {
-      for (const run of available.flat()) if (run.transfer_sizes) selected.add(run.fingerprint);
+    } else if (params.has("study")) {
+      const study = params.get("study");
+      for (const run of available.flat()) if (run.studies.includes(study)) selected.add(run.fingerprint);
       if (!selected.size) missing = true;
-      if (!testCase) testCase = "size-10";
+      if (study === "transfer" && !testCase) testCase = "size-10";
     } else if (!params.has("ref") && !missing) example();
     for (const method of params.getAll("ref")) {
       if (historical.some(r => r.method === method)) references.add(method);
@@ -145,16 +164,18 @@
   }
 
   function renderList() {
-    const terms = $("query").value.trim().toLowerCase().replace(/(?:\bseed|\bgamma|γ)\s*[=:]?\s*(?=\d)/g,"").split(/\s+/);
+    const terms = $("query").value.trim().toLowerCase().replaceAll("−","-")
+      .replace(/(?:\bseed|\bgamma|γ|\bpenalty)\s*[=:]?\s*(?=-?\d)/g,"").split(/\s+/);
     function matchTerm(r,term) {
+      if (/^(?:-0?\.\d+|0(?:\.0+)?)$/.test(term)) return penalty(r) === Number(term);
       if (/^\d{1,3}$/.test(term)) return String(r.seed) === term;
       if (/^0?\.\d+$/.test(term)) return r.gamma === Number(term);
       return search.get(r.fingerprint).includes(term);
     }
-    const filters = [...$("filters").querySelectorAll("select")].map(s => s.value);
-    const filtered = filters.some(Boolean) || !!terms[0];
+    const filters = [...$("filters").querySelectorAll("select")].filter(s => s.value);
+    const filtered = filters.length || !!terms[0];
     const matches = r => terms.every(t => matchTerm(r,t)) &&
-      filters.every((value,i) => !value || facets[i][1](r).includes(value));
+      filters.every(s => facets[s.dataset.facet][1](r).includes(s.value));
     const shown = available.map(g => g.filter(matches)).filter(g => g.length);
     matching = shown.flat();
     $("counts").textContent = `${selected.size} of ${available.flat().length} selected`;
@@ -163,13 +184,15 @@
     $("all").textContent = filtered ? "Select matches" : "Select all";
     $("reset").hidden = !filtered;
     $("clear").disabled = !selected.size && !references.size;
-    $("filter").textContent = filters.some(Boolean) ? "Filters · " + filters.filter(Boolean).length : "Filters";
+    $("filter").textContent = filters.length ? "Filters · " + filters.length : "Filters";
     const focus = document.activeElement?.id;
     const top = $("list").scrollTop;
     $("list").innerHTML = shown.map(group => {
       const r = group[0];
       const count = group.filter(v => selected.has(v.fingerprint)).length;
-      const title = `${r.method} · γ = ${r.gamma} · ${studies[r.studies[0]]}`;
+      const title = description(r);
+      const info = penalty(r) === undefined ? `${esc(studyLabel(r))} · ${esc(model(r))}` :
+        `<strong>${esc(studyLabel(r))}</strong>${esc(model(r))} · ${steps(r.total_timesteps)} steps`;
       const seeds = group.map(run => `<button type="button" id="s-${shortId(run)}" data-run="${run.fingerprint}"
         aria-pressed="${selected.has(run.fingerprint)}" aria-label="${esc(title)}, seed ${run.seed}">${run.seed}</button>`).join("");
       return `<div class="group" style="--mark:${colors.get(r.config) || 'transparent'}">
@@ -178,7 +201,7 @@
             aria-label="Select ${esc(title)}">
           <span>${esc(r.method)}</span>
         </label>${methodLink(r.variant, r.method, true)}<small>γ ${r.gamma}</small></div>
-        <div class="group-info"><span>${esc(studies[r.studies[0]])} · ${esc(r.model_scale.split(" ")[0])}</span>
+        <div class="group-info"><span>${info}</span>
         <div class="seeds" aria-label="Training seeds">${seeds}</div></div></div>`;
     }).join("") || '<p class="note">No runs match these filters.</p>';
     for (const group of shown) {
@@ -210,8 +233,11 @@
       });
       return {x:Math.min((i+1)*first.window_steps,first.total_timesteps), seeds,...stats(seeds)};
     });
-    const name = `${first.method} · γ ${first.gamma}`;
-    const label = `${name} · ${studies[first.studies[0]]}`;
+    const label = description(first);
+    const preset = `${shortMethods[first.variant] || first.method} · ${model(first)}`;
+    let name = label;
+    if (pilotStudies.has(first.studies[0])) name = preset + (first.pilot ? " · Pilot" : "");
+    if (penalty(first) !== undefined) name = `${preset} · penalty ${penalty(first)}`;
     return {id:first.config, name, label, color:colorFor(first.config), points,
       group, seedLabels:group.map(r => String(r.seed))};
   }
@@ -231,6 +257,9 @@
       caption.push(bins + "-step training bins" + ($("smooth").value === "1" ?
         "." : `, trailing mean over up to ${$("smooth").value} bins per seed.`));
     }
+    if (!metric && loaded.some(([r]) => penalty(r) !== undefined)) {
+      caption.push("Training returns include the isolation penalty at the weight shown for each run.");
+    }
     if (references.size) caption.push("Thesis curves use the published moving averages at 1M-step intervals.");
     if ($("band").checked) caption.push("Shading shows ±1 population SD across seeds.");
     $("caption").textContent = caption.join(" ");
@@ -248,7 +277,7 @@
     return pair?.[metric] ?? null;
   }
 
-  const colorLabel = line => `${swatch(line.color)}${esc(line.label)}`;
+  const colorLabel = line => `${swatch(line.color)}${esc(line.name)}`;
   function showScores() {
     $("evaluation").hidden = !loaded.length;
     if (!loaded.length) return;
@@ -284,8 +313,12 @@
       }).join("");
     const episodes = testCase.startsWith("size-") ? 512 : testCase === "pooled" ?
       Object.keys(current[0].cases).length * 1280 : 1280;
+    const pilotSeeds = unique(current.filter(r => r.pilot).map(r => r.seed));
     $("score-note").textContent = `${fmt(episodes)} episodes per policy and action mode. Mean ± SD across selected training seeds` +
       (metric ? " (SD in percentage points)." : ".") +
+      (pilotSeeds.length === 1 ? ` Pilot scores use only training seed ${pilotSeeds[0]}.` : "") +
+      (testCase === "default" && current.some(r => r.cases.default?.[isolationField] === 0) ?
+        " The isolation study sets the penalty to 0 for both action modes." : "") +
       (testCase.startsWith("size-") ? " A dash indicates a policy without a transfer evaluation." : "");
   }
 
@@ -300,13 +333,14 @@
       "Training seeds":(_,g) => g.map(r => r.seed).join(", "), "Training budget":r => fmt(r.total_timesteps),
       "Episode limit":r => r.episode_length, "Parallel environments":r => fmt(r.num_envs),
       "Wall climb indicator (critic)":r => r.wall_climb_flag, "Evaluation cases":r => r.cases,
-      "Protocol":r => r.protocol, "Version":r => r.source_version, "Revision":r => r.source_revision.slice(0,8),
+      "Protocol":r => r.protocol, "Version":r => r.source_version, "Revision":revision,
       "Source digest":r => r.source_sha256.slice(0,12), "Compiled modules":r => r.compile_modules,
       "Compile mode":r => r.compile_mode, "MPS":r => r.mps, "GPU":r => r.runtime.gpu,
       "CUDA":r => r.runtime.cuda_runtime, "Driver":r => r.driver, "Python":r => r.runtime.python
     };
     for (const k of unique(loaded.flatMap(g => Object.keys(g[0].scenario_overrides)))) {
-      fields["Task · " + k] = r => Object.hasOwn(r.scenario_overrides,k) ? show(r.scenario_overrides[k]) : "Default";
+      const label = k === isolationField ? "Training · Isolation penalty" : "Task · " + k;
+      fields[label] = r => Object.hasOwn(r.scenario_overrides,k) ? show(r.scenario_overrides[k]) : "Default";
     }
     for (const k of unique(loaded.flatMap(g => Object.keys(g[0].runtime.packages)))) {
       fields["Package · " + k] = r => r.runtime.packages[k];
@@ -327,10 +361,12 @@
     $("differences-table").innerHTML = "<thead><tr><th>Setting</th>" +
       series.filter(s => s.group).map(s => `<th>${colorLabel(s)}</th>`).join("") + "</tr></thead><tbody>" + rows + "</tbody>";
     $("records").innerHTML = loaded.flat().map(r => `<article>
-      <h3>${methodLink(r.variant, r.method)} · γ ${r.gamma} · Seed ${r.seed}</h3>
-      <p>${r.studies.map(id => `<a href="index.html#${encodeURIComponent(id)}">${esc(studies[id])}</a>`).join(" · ")}
-      · ${esc(r.first_training_date_utc)} – ${esc(r.completion_date_utc)} · ${fmt(r.training_steps)} steps · ${fmt(r.updates)} updates</p>
-      <p>Revision <code>${esc(r.source_revision)}</code></p>
+      <h3>${methodLink(r.variant, r.method)} · ${esc(model(r))} · γ ${r.gamma} · Seed ${r.seed}</h3>
+      <p>${r.studies.map(id => `<a href="index.html#${encodeURIComponent(id)}${r.pilot ? "/pilot" : ""}">${esc(studyLabel(r,id))}</a>`).join(" · ")}
+      · ${esc(r.first_training_date_utc)} – ${esc(r.completion_date_utc)}
+      · ${fmt(r.training_steps)} steps · ${fmt(r.updates)} updates</p>
+      <p>Revision <code>${esc(r.source_revision)}</code>${r.base_commit ?
+        ` · Based on <a href="https://github.com/brn-dev/swarmbots/commit/${encodeURIComponent(r.base_commit)}">${esc(r.base_commit.slice(0,8))}</a>` : ""}</p>
       <p>Run <code>${r.fingerprint}</code></p><p>Checkpoint <code>${r.checkpoint_sha256}</code></p>
       <p>Source <code>${r.source_sha256}</code></p></article>`).join("");
   }
@@ -339,9 +375,12 @@
     const reasons = [];
     const diff = field => unique(loaded.map(g => JSON.stringify(g[0][field]))).length > 1;
     if (references.size) reasons.push('The <a href="index.html#thesis/protocol">thesis</a> used different physics, reward terms and training statistics. Historical curves are shown for context only.');
-    if (diff("wall_climb_flag")) reasons.push("The critic received a wall climb indicator in the discount study and omitted it in the mini eval. The effect of γ cannot be isolated across these studies.");
+    if (diff("wall_climb_flag")) reasons.push("Only some critics received the wall climb indicator. A comparison across these studies cannot isolate the effect of γ.");
     else if (diff("source_sha256")) reasons.push("The selected runs used different source snapshots. Review the configuration differences before comparing scores.");
-    if (diff("scenario_overrides") || diff("episode_length")) reasons.push("Task settings differ. The return scales may differ as well.");
+    if (diff("total_timesteps")) reasons.push("Training budgets differ. Final scores use the last checkpoint of each run.");
+    if (diff("episode_length") || (diff("scenario_overrides") && !loaded.every(([r]) => penalty(r) !== undefined))) {
+      reasons.push("Task settings differ. Training returns may use different reward scales.");
+    }
     $("warning").hidden = !reasons.length;
     $("warning").innerHTML = reasons.join(" ");
   }
@@ -350,7 +389,9 @@
   function render() {
     series = loaded.map(trainingGroup).concat(historical.filter(r => references.has(r.method)).map(referenceGroup));
     for (const s of series) {
-      if (s.group && series.some(t => t !== s && t.label === s.label)) s.label += " · " + s.id.slice(0,6);
+      if (!s.group || !series.some(t => t !== s && t.name === s.name)) continue;
+      if (series.some(t => t !== s && t.label === s.label)) s.label += " · " + s.id.slice(0,6);
+      s.name = s.label;
     }
     $("key").innerHTML = series.map(s => {
       const note = s.group ? "Seed" + (s.group.length > 1 ? "s " : " ") + s.seedLabels.join(", ") : "n = " + s.n;

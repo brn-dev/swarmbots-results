@@ -141,6 +141,10 @@ window.comparisonPlot = (() => {
     tip.setAttribute("aria-hidden", "true");
     tip.style.cssText = "position:absolute;top:3px;pointer-events:none;background:#142d30;color:white;" +
       "font-size:12px;line-height:1.55;border-radius:7px;padding:8px 11px;max-width:100%;width:max-content;z-index:1";
+    if (width < 340) {
+      tip.style.fontSize = "11px";
+      tip.style.padding = "6px";
+    }
     control.append(svg, tip);
     container.replaceChildren(control);
     const lookup = options.series.map(s => new Map(s.points.map(p => [p.x, p])));
@@ -154,19 +158,19 @@ window.comparisonPlot = (() => {
       cursor.setAttribute("visibility", "visible");
       const text = [step.toLocaleString("en-US") + " steps"];
       tip.replaceChildren(text[0]);
-      options.series.forEach(({label, color, seedLabels}, j) => {
+      options.series.forEach(({name:shortLabel, label, color, seedLabels}, j) => {
         const point = lookup[j].get(step);
         const valid = Number.isFinite(point?.mean);
         if (valid) add(cursor, "circle", {cx:pixel, cy:y(point.mean), r:4, fill:color, stroke:"white", "stroke-width":1.5});
         const value = valid ? point.mean.toFixed(2) + (options.percent ? "%" : "") : "—";
         const row = document.createElement("div");
-        row.style.cssText = "display:flex;align-items:center;gap:8px";
+        row.style.cssText = "display:flex;align-items:center;gap:5px";
         const dot = document.createElement("i");
         dot.style.cssText = "flex:none;width:8px;height:8px;border-radius:50%;border:1px solid #ffffff70";
         dot.style.backgroundColor = color;
         const name = document.createElement("span");
         name.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1";
-        name.textContent = label;
+        name.textContent = shortLabel;
         row.append(dot, name, value);
         tip.append(row);
         text.push(label + " " + value);

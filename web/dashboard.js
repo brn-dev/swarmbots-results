@@ -15,23 +15,59 @@ const shortLabels = {
   "SwarmBots-PayloadGoalSequence-v0": "Payload",
   "SwarmBots-POWallMedium-v0": "PO wall"
 };
-let study, task, row, metric = 1, mode = "deterministic";
+let study, task, row, metric = 1, mode = "deterministic", connectivity = false;
 
 const utcDate = new Intl.DateTimeFormat("en-GB", {
   day:"numeric", month:"short", year:"numeric", timeZone:"UTC"
 });
-const dateRange = s => utcDate.formatRange(new Date(s.first_date), new Date(s.last_date));
+const dateRange = s => s.ongoing ? utcDate.format(new Date(s.first_date)) + " – present" :
+  utcDate.formatRange(new Date(s.first_date), new Date(s.last_date));
+const weightLabel = key => String(key).replace("-", "−");
+const columnKeys = s => s.sweep ? s.sweep.values.map(String) : Object.keys(s.tasks);
+const benchmarkId = key => study.sweep ? Object.keys(study.tasks)[0] : key;
+
+function modelGroup(source, pilot) {
+  const rows = source.rows.filter(r => (r.model === source.pilot.model) === pilot);
+  const seeds = pilot ? source.pilot.seeds : source.seeds;
+  const runs = rows.flatMap(r => Object.values(r.cells).flat());
+  const completed = runs.length;
+  const planned = rows.length * seeds.length * columnKeys(source).length;
+  return {...source, rows, seeds, completed, planned, pilotSelected:pilot,
+    first_date:runs.map(r => r.first_date).sort()[0] ?? source.first_date,
+    last_date:runs.map(r => r.last_date).sort().at(-1) ?? source.last_date};
+}
+
+function showCohorts(source, section) {
+  const nav = $("cohorts");
+  nav.hidden = !source.pilot;
+  if (!source.pilot) return source;
+  const groups = [modelGroup(source, false), modelGroup(source, true)];
+  const active = section === "pilot" ? 1 : 0;
+  nav.innerHTML = groups.map((group, i) => {
+    const size = group.rows[0].model.split(" ")[0].replace("-2L", "");
+    const count = group.seeds.length;
+    return '<a href="#' + source.key + (i ? '/pilot' : '') + '"' +
+      (active === i ? ' aria-current="page"' : '') + '>' + esc(size) + (i ? ' pilot' : '') +
+      ' · ' + count + (count === 1 ? ' seed' : ' seeds') + '</a>';
+  }).join("");
+  return groups[active];
+}
 
 function renderHistory() {
   const {reference, reviewed_on, changes} = study.history;
   const [revision, patch] = study.source_revision.split("+");
-  const link = "https://github.com/brn-dev/swarmbots/commit/" + encodeURIComponent(revision);
+  const commit = study.base_commit || revision;
+  const link = "https://github.com/brn-dev/swarmbots/commit/" + encodeURIComponent(commit);
+  const updated = study.ongoing ? '<span>Updated ' + utcDate.format(new Date(study.last_date)) + '</span>' : "";
+  const period = study.ongoing ? "Training began, UTC" : study.transfer ? "Evaluation dates, UTC" :
+    "First recorded training window through final evaluation, UTC";
+  $("history-label").textContent = study.modification ? "Study modifications" : "Changes since this snapshot";
   $("provenance").innerHTML =
-    '<span title="' + (study.transfer ? 'Evaluation dates, UTC' : 'First recorded training window through final evaluation, UTC') + '">' + dateRange(study) +
-    '</span><span>SwarmBots ' + esc(study.source_version) + ' snapshot</span><span>' +
-    (patch ? "Based on " : "") + '<a href="' + link + '">' + esc(revision.slice(0, 8)) +
-    '</a>' + (patch ? ' + local changes' : '') + '</span>';
-  $("highlights").textContent = changes.map(change => change.title).join("  ·  ") ||
+    '<span title="' + period + '">' + dateRange(study) + '</span>' + updated +
+    '<span>SwarmBots ' + esc(study.source_version) + (study.base_commit ? ' experimental' : ' snapshot') + '</span><span>' +
+    (patch || study.base_commit ? "Based on " : "") + '<a href="' + link + '">' + esc(commit.slice(0, 8)) +
+    '</a>' + (patch || study.base_commit ? ' + local changes' : '') + '</span>';
+  $("highlights").textContent = [study.modification, ...changes.map(change => change.title)].filter(Boolean).join("  ·  ") ||
     "No differences recorded for these tasks";
   const sections = changes.map(change => {
     const tasks = change.tasks.map(id => study.tasks[id][0]).join(" and ");
@@ -52,8 +88,9 @@ function initStudyNavigation() {
   const newer = $("newer-study"), older = $("older-study");
   list.innerHTML = newestFirstStudies.map(s => {
     const date = s.archive_date ? "Sep 2026 · Pre-alpha" : dateRange(s);
+    const note = s.ongoing ? '<span class="ongoing">Ongoing</span>' : '';
     return '<a href="#' + s.key + '" title="' + esc(s.name + " · " + date) + '"><span>' +
-      esc(s.name) + '</span><small>' + esc(date) + '</small></a>';
+      esc(s.name) + '</span><small>' + (s.ongoing ? note + ' ' + esc(utcDate.format(new Date(s.first_date))) : esc(date)) + '</small></a>';
   }).join("");
 
   function updateButtons() {
@@ -129,10 +166,20 @@ function showPage() {
     if (study.transfer) drawTransferPlot();
     return;
   }
-  study = selected;
+  study = showCohorts(selected, section);
   const transfer = Boolean(study.transfer);
-  row = study.rows?.at(study.key === "mini" ? -1 : 0);
-  task = Object.keys(study.tasks)[0];
+  connectivity = false;
+  row = study.rows?.find(r => Object.values(r.cells).some(runs => runs.length));
+  if (study.key === "mini" || study.key === "wall-methods") row = study.rows.at(-1);
+  task = row ? columnKeys(study).find(key => row.cells[key].length) : Object.keys(study.tasks)[0];
+  if (study.sweep && row.cells[study.sweep.focus]?.length) task = String(study.sweep.focus);
+  $("progress").hidden = !study.ongoing;
+  if (study.ongoing) {
+    const progress = $("progress").querySelector("progress");
+    progress.max = study.planned;
+    progress.value = study.completed;
+    $("progress-count").textContent = study.completed + " of " + study.planned + " runs complete";
+  }
   $("title").textContent = study.title;
   $("subtitle").textContent = study.description;
   if (study.variant) {
@@ -148,17 +195,30 @@ function showPage() {
     showTransfer();
     return;
   }
-  const count = study.seeds.length * study.rows.length * Object.keys(study.tasks).length;
-  $("runs").textContent = count + " runs · " + millions(study.total_timesteps) + " steps per run (target)";
+  $("matrix-heading").textContent = study.pilotSelected ? "Pilot evaluation" :
+    study.sweep ? study.sweep.label + " weight" : "Final evaluation";
+  $("runs").textContent = (study.ongoing ? "" : study.completed + " runs · ") + millions(study.total_timesteps) + " steps per run";
+  $("statistic").textContent = study.seeds.length === 1 ? "Single training seed" :
+    "Mean ± SD across " + (study.ongoing ? "available" : study.seeds.length) + " training seeds";
+  $("finding").hidden = !study.observation;
+  if (study.observation) {
+    $("finding").querySelector("p").textContent = study.observation;
+    $("compare-study").href = "compare.html#" + new URLSearchParams({task:benchmarkId(task), study:study.key});
+  }
   $("hint").textContent = "Select a score to view training curves and results by seed." +
     (study.variant ? "" : " Method names link to current architectures.") +
     (study.architecture_note ? " " + study.architecture_note : "");
+  if (study.ongoing) $("hint").textContent = "Each setting has " + study.seeds.length +
+    " planned seeds. Select a score to inspect individual runs. Pending settings have no final scores yet.";
+  if (study.pilotSelected) $("hint").textContent = "The pilot used seed " + study.seeds.join(", ") +
+    ". A single run per method cannot establish a model size effect.";
+  if (study.pilot) $("hint").textContent += " The CSV and ZIP include both model sizes.";
   renderNotes();
   renderMatrix();
 }
 
 function score(run, key) {
-  return run.scores[mode][key === wallId ? $("wall").value : "default"];
+  return run.scores[mode][benchmarkId(key) === wallId ? $("wall").value : "default"];
 }
 
 function valueLabel(value) {
@@ -181,47 +241,63 @@ function shade(fraction) {
 }
 
 function renderMatrix() {
-  const tasks = Object.keys(study.tasks);
-  const single = tasks.length === 1;
-  const columns = tasks.map(key => {
-    const values = study.rows.map(r => r.cells[key].map(run => score(run, key)[metric]));
-    const means = values.map(average);
+  const tasks = columnKeys(study);
+  const single = !study.sweep && tasks.length === 1;
+  const showSeeds = single && study.seeds.length > 1;
+  const columns = tasks.map(key => study.rows.map(r => {
+    const values = r.cells[key].map(run => score(run, key)[metric]);
+    return values.length ? {mean:average(values), spread:sd(values), n:values.length} : null;
+  }));
+  for (const column of columns) {
+    const means = (study.sweep ? columns.flat() : column).filter(Boolean).map(cell => cell.mean);
+    if (!means.length) continue;
     const min = Math.min(...means), max = Math.max(...means);
-    return means.map((mean, i) => {
-      const t = metric ? mean / 100 : (mean - min) / (max - min || 1);
-      return {mean, spread: sd(values[i]), t};
-    });
-  });
+    for (const cell of column) {
+      if (cell) cell.t = metric ? cell.mean / 100 : (cell.mean - min) / (max - min || 1);
+    }
+  }
+  $("scores").classList.toggle("sweep", Boolean(study.sweep));
   const headers = tasks.map(key => {
+    if (study.sweep) return '<th scope="col">' + esc(weightLabel(key)) + '</th>';
     const [label, subtitle, note] = study.tasks[key];
     const context = key === wallId ? $("wall").selectedOptions[0].textContent : subtitle;
     return '<th scope="col" title="' + esc(note) + '"><span>' + esc(label) + '<small>' + esc(context) +
       '</small></span><b>' + esc(shortLabels[key] ?? label) + '</b></th>';
   });
-  if (single) headers.unshift(...study.seeds.map(s => '<th scope="col">Seed ' + s + '</th>'));
-  $("scores").innerHTML = '<thead><tr><th scope="col">' + (study.variant ? "Setting" : "Method") + '</th>' + headers.join("") +
+  if (showSeeds) headers.unshift(...study.seeds.map(s => '<th scope="col">Seed ' + s + '</th>'));
+  const rowHeader = study.row_heading || (study.variant ? "Setting" : "Method");
+  $("scores").setAttribute("aria-label", $("matrix-heading").textContent + " · " + study.title);
+  $("scores").innerHTML = '<thead><tr><th scope="col">' + esc(rowHeader) + '</th>' + headers.join("") +
     '</tr></thead><tbody>' + study.rows.map((r, i) => {
       const cells = tasks.map((key, j) => {
-        const {mean, spread, t} = columns[j][i];
-        const description = r.label + ", " + study.tasks[key][0] + ", " + valueLabel(mean) +
-          ", standard deviation " + spread.toFixed(2) + (metric ? " percentage points" : "");
+        if (!columns[j][i]) return '<td class="pending">Pending</td>';
+        const {mean, spread, t, n} = columns[j][i];
+        const condition = study.sweep ? study.sweep.label + " " + weightLabel(key) : study.tasks[key][0];
+        const description = r.label + ", " + condition + ", " + valueLabel(mean) +
+          (n > 1 ? ", standard deviation " + spread.toFixed(2) + (metric ? " percentage points" : "") : "") +
+          ", " + n + " of " + study.seeds.length + " seeds";
+        const count = n < study.seeds.length ? '<span class="partial">' + n + '/' + study.seeds.length + ' seeds</span>' : "";
         return '<td><button class="tile" data-row="' + i + '" data-task="' + esc(key) +
           '" aria-pressed="' + (row === r && task === key) + '" aria-label="' + esc(description) +
-          '" style="' + shade(t) + '">' + valueLabel(mean) + '<span>± ' +
-          spread.toFixed(2) + '</span></button></td>';
+          '" style="' + shade(t) + '">' + valueLabel(mean) +
+          (n > 1 ? '<span>± ' + spread.toFixed(2) + '</span>' : '') + count + '</button></td>';
       });
-      if (single) cells.unshift(...r.cells[task].map(run =>
-        '<td class="seed-value">' + valueLabel(score(run, task)[metric]) + '</td>'));
+      if (showSeeds) cells.unshift(...study.seeds.map(seed => {
+        const run = r.cells[task].find(item => item.seed === seed);
+        return run ? '<td class="seed-value">' + valueLabel(score(run, task)[metric]) + '</td>' : '<td class="pending">Pending</td>';
+      }));
       const label = study.variant ? esc(r.label) : methodLink(r.variant, r.label);
       return '<tr><th scope="row" title="' + esc(r.variant) + '">' + label +
         '</th>' + cells.join("") + '</tr>';
     }).join("") + '</tbody>';
   $("scale").innerHTML = (metric ? "0%" : "Low") + '<span class="ramp"></span>' +
     (metric ? "100%" : "High within task");
-  $("comparison").hidden = !single;
-  if (single) {
-    $("compare-label").textContent = "Mean training " + (metric ? "success" : "return") + " across seeds";
-    $("compare-legend").innerHTML = study.rows.map((r,i) =>
+  const available = study.rows.filter(r => r.cells[task].length);
+  $("comparison").hidden = !single || available.length < 2;
+  if (!$("comparison").hidden) {
+    $("compare-label").textContent = (showSeeds ? "Mean training " : "Training ") + (metric ? "success" : "return") +
+      (showSeeds ? " across seeds" : " · seed " + study.seeds[0]);
+    $("compare-legend").innerHTML = available.map((r,i) =>
       '<span><i class="dot" style="background:' + color(i) + '"></i>' + esc(r.label) + '</span>').join("");
     renderChart(true);
   }
@@ -230,25 +306,36 @@ function renderMatrix() {
 
 function renderDetail() {
   const runs = row.cells[task];
-  const params = new URLSearchParams({task, runs:runs.map(r => r.fingerprint.slice(0,16)).join(",")});
+  const params = new URLSearchParams({task:benchmarkId(task), runs:runs.map(r => r.fingerprint.slice(0,16)).join(",")});
   if (!metric) params.set("metric", "return");
   if (task === wallId) params.set("case", $("wall").value);
   $("compare-selected").href = "compare.html#" + params;
   const values = runs.map(run => score(run, task)[metric]);
   const wall = task === wallId;
-  const label = study.tasks[task][0] + (wall ? " · " + $("wall").selectedOptions[0].textContent : "");
+  const label = study.sweep ? study.sweep.label + " " + weightLabel(task) :
+    study.tasks[task][0] + (wall ? " · " + $("wall").selectedOptions[0].textContent : "");
   const episodes = wall && $("wall").value === "pooled" ? 2560 : 1280;
   $("selection").innerHTML = '<p class="eyebrow">' + esc(label) + '</p><h2>' + esc(row.label) +
-    '</h2><p class="big">' + valueLabel(average(values)) + '<small> ± ' + sd(values).toFixed(2) +
-    (metric ? ' pp' : '') + '</small></p><p class="chart-note">' +
+    '</h2><p class="big">' + valueLabel(average(values)) + (values.length > 1 ?
+      '<small> ± ' + sd(values).toFixed(2) + (metric ? ' pp' : '') + '</small>' : '') + '</p><p class="chart-note">' +
     fmt(episodes) + ' ' + mode + ' episodes per policy</p>';
-  $("chart-label").textContent = metric ? "Training success" : "Training return";
+  const picker = $("training-metric");
+  picker.hidden = !runs.every(run => run.connected_fraction);
+  if (picker.hidden) connectivity = false;
+  $("chart-label").hidden = !picker.hidden;
+  $("chart-label").textContent = connectivity ? "Training connectivity" : metric ? "Training success" : "Training return";
+  picker.firstElementChild.textContent = metric ? "Training success" : "Training return";
+  for (const b of picker.children) b.setAttribute("aria-pressed", (b.dataset.value === "connectivity") === connectivity);
   $("step").textContent = millions(study.window_steps) + "-step bins";
-  $("chart-note").textContent = "The curves summarize training episodes" + (wall ? " at both wall heights" : "") +
-    ". The evaluation settings apply only to the final scores.";
+  $("chart-note").textContent = connectivity ? "Mean percentage of robots with at least one active connection during training." :
+    study.sweep ? (metric ? "Training success includes exploration. The action mode applies only to the final evaluation." :
+      "Training returns include the isolation penalty. All final scores use penalty-free evaluation.") :
+    "The curves summarize training episodes" + (wall ? " at both wall heights" : "") + ". The evaluation settings apply only to the final scores.";
   $("seeds").innerHTML =
     '<table aria-label="Final evaluation by training seed"><thead><tr><th>Training seed</th>' +
-    '<th>Success</th><th>Return</th></tr></thead><tbody>' + runs.map((run, i) => {
+    '<th>Success</th><th>Return</th></tr></thead><tbody>' + study.seeds.map((seed, i) => {
+      const run = runs.find(r => r.seed === seed);
+      if (!run) return '<tr class="missing"><td>' + seed + '</td><td colspan="2">Pending</td></tr>';
       const [ret, success] = score(run, task);
       return '<tr><td><span class="dot" style="background:' + color(i) + '"></span>' + run.seed +
         '</td><td>' + success.toFixed(2) + '%</td><td>' + ret.toFixed(2) + '</td></tr>';
@@ -259,13 +346,16 @@ function renderDetail() {
 function renderChart(compare = false) {
   const target = $(compare ? "compare-plot" : "chart");
   if (!target.clientWidth) return;
-  const runs = compare ? study.rows.map(r => {
+  const runs = compare ? study.rows.filter(r => r.cells[task].length).map(r => {
     const seeds = r.cells[task];
     const curve = seeds[0].curve.map((_, k) => seeds.every(s => s.curve[k]) ?
       [0,1].map(m => average(seeds.map(s => s.curve[k][m]))) : null);
     return {curve, seed:r.label};
-  }) : row.cells[task];
-  drawTrainingPlot(target, $(compare ? "compare-label" : "chart-label").textContent, runs, metric,
+  }) : row.cells[task].map(r => ({
+    seed:r.seed, colorIndex:study.seeds.indexOf(r.seed),
+    curve:connectivity ? r.connected_fraction.map(v => v === null ? null : [null, 100*v]) : r.curve
+  }));
+  drawTrainingPlot(target, $(compare ? "compare-label" : "chart-label").textContent, runs, connectivity && !compare ? 1 : metric,
     study.window_steps, study.total_timesteps);
 }
 
@@ -300,7 +390,7 @@ function drawTrainingPlot(target, label, runs, metric, stepSize, total, band = n
   const paths = runs.map((run, i) => {
     const d = run.curve.map((point, k) => point ?
       (run.curve[k-1] ? "L" : "M") + x((k+1)/count) + " " + y(point[metric]) : "").join("");
-    return '<path d="' + d + '" fill="none" stroke="' + color(i) +
+    return '<path d="' + d + '" fill="none" stroke="' + color(run.colorIndex ?? i) +
       '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
   });
   target.innerHTML = '<svg width="' + width + '" height="' + height + '" aria-hidden="true">' +
@@ -354,15 +444,18 @@ function renderNotes() {
   const models = [...new Set(study.rows.map(r => r.model))].join(", ");
   const gammas = [...new Set(study.rows.map(r => r.gamma))].join(", ");
   const setup = [
-    ["Training", "Training used the " + models + " configuration with γ = " + gammas + ", seeds " + study.seeds.join(", ") +
+    ["Training", "Model presets included " + models + ". Training used γ = " + gammas + ", " +
+      (study.seeds.length === 1 ? "seed " : "seeds ") + study.seeds.join(", ") +
       ", " + fmt(study.num_envs) + " parallel environments and a " + millions(study.total_timesteps) +
       "-step target per run. The final batch may exceed the target. Training curves group windows by their final step and weight them by episode count. Windows ending after the target are excluded."],
-    ["Evaluation", "Evaluation used seeds 1000–1004. For each combination of final checkpoint, action mode, test case and seed, the sample included the first episode from each of 256 parallel environments. Scores are means and population standard deviations across training seeds. Standard deviations of success rates are expressed in percentage points. Return scales differ by task."],
-    ...Object.entries(study.tasks).map(([id, [label, _, note]]) =>
+    ["Evaluation", "Evaluation used seeds 1000–1004. For each combination of final checkpoint, action mode, test case and seed, the sample included the first episode from each of 256 parallel environments. " +
+      (study.seeds.length > 1 ? "Scores are means across completed training seeds. Population standard deviations are reported for two or more seeds, in percentage points for success rates." : "The pilot reports individual checkpoint scores without a between-seed standard deviation.")],
+    ...Object.entries(study.tasks).filter(([id]) => study.settings[id]).map(([id, [label, _, note]]) =>
       [label + " · " + study.settings[id].maturity, note + " The episode limit was " +
       fmt(study.settings[id].episode_length) + " steps."]),
+    ...(study.protocol ? [[study.sweep?.label ?? "Study design", study.protocol]] : []),
     ["Source snapshot", (study.version_note ?? ("The source declares version " + study.source_version + ".")) + " " +
-      (study.source_version !== study.runtime.packages.swarmbots ?
+      (study.runtime.packages.swarmbots && study.source_version !== study.runtime.packages.swarmbots ?
         "The installed distribution reported " + study.runtime.packages.swarmbots +
         ". " : "") +
       "Source revision " + study.source_revision + ". Source SHA-256 " + study.source_sha256 +
@@ -375,6 +468,12 @@ function renderNotes() {
     esc(note) + '</p></div>').join("");
 }
 
+$("training-metric").addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  connectivity = button.dataset.value === "connectivity";
+  renderDetail();
+});
 $("scores").addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;

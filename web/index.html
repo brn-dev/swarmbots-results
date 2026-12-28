@@ -32,7 +32,14 @@
   <main class="wrap" id="experiment">
     <div class="heading">
       <div>
-        <p class="eyebrow">Preliminary results</p>
+        <div class="study-heading">
+          <span class="eyebrow">Preliminary results</span>
+          <span id="progress" hidden>
+            <span class="ongoing">Ongoing</span>
+            <progress aria-label="Completed training runs"></progress>
+            <span id="progress-count"></span>
+          </span>
+        </div>
         <h1 id="title"></h1>
         <p id="provenance"></p>
         <p id="subtitle"></p>
@@ -43,7 +50,7 @@
       </div>
     </div>
     <details id="history">
-      <summary>Changes since this snapshot <span id="highlights"></span><span id="reference"></span></summary>
+      <summary><span id="history-label">Changes since this snapshot</span> <span id="highlights"></span><span id="reference"></span></summary>
       <div id="differences"></div>
       <p class="review"><span id="reviewed"></span> · <a href="#timeline">View timeline →</a> · <a href="https://github.com/brn-dev/swarmbots/blob/main/CHANGELOG.md">Full changelog ↗</a></p>
     </details>
@@ -57,6 +64,7 @@
         <button data-value="stochastic" aria-pressed="false">Stochastic</button>
       </div>
       <div role="group" aria-label="Task" class="switch" id="size-tasks" hidden></div>
+      <nav class="switch" id="cohorts" aria-label="Model size" hidden></nav>
       <label id="height">WallMixed
         <select id="wall" aria-label="WallMixed evaluation height">
           <option value="pooled">Both heights</option>
@@ -68,10 +76,15 @@
     <noscript>The interactive results require JavaScript. The <a href="mini.csv">Mini eval scores</a> are available as a CSV file.</noscript>
     <div class="panels" id="training">
       <section class="matrix panel">
-        <div class="section-title"><h2>Final evaluation</h2><span id="runs"></span></div>
+        <div class="section-title"><h2 id="matrix-heading">Final evaluation</h2><span id="runs"></span></div>
         <div class="scroll"><table id="scores" aria-label="Final scores by method and task"></table></div>
-        <div class="legend"><span id="scale"></span><span>Mean ± SD across training seeds</span></div>
+        <div class="legend"><span id="scale"></span><span id="statistic">Mean ± SD across training seeds</span></div>
         <p id="hint"></p>
+        <section id="finding" hidden>
+          <h3>Preliminary finding</h3>
+          <p></p>
+          <a id="compare-study">Compare runs in this study →</a>
+        </section>
         <div id="comparison" hidden>
           <h3 id="compare-label"></h3>
           <div id="compare-plot"></div>
@@ -80,7 +93,14 @@
       </section>
       <section class="panel detail" aria-label="Selected result">
         <div id="selection" aria-live="polite"></div>
-        <div class="chart-head"><h3 id="chart-label"></h3><span id="step"></span></div>
+        <div class="chart-head">
+          <h3 id="chart-label"></h3>
+          <div id="training-metric" class="switch" role="group" aria-label="Training curve" hidden>
+            <button type="button" aria-pressed="true" data-value="score">Success</button>
+            <button type="button" aria-pressed="false" data-value="connectivity">Connectivity</button>
+          </div>
+          <span id="step"></span>
+        </div>
         <div id="chart"></div>
         <p class="chart-note" id="chart-note"></p>
         <div id="seeds"></div>

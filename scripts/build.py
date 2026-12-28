@@ -68,7 +68,7 @@ def aggregate(samples: list[list[Record]], limit: int) -> Record:
     return result
 
 
-def summarize(run: Record, csv_rows: csv.DictWriter) -> Record:
+def summarize(run: Record, csv_rows: csv.DictWriter, fields: Record | None = None) -> Record:
     require(run["training_steps"] >= run["total_timesteps"], "Incomplete training")
     require(run["protocol"] == "0.1" and set(run["evaluations"]) == set(MODES), "Wrong protocol")
     require(
@@ -92,10 +92,56 @@ def summarize(run: Record, csv_rows: csv.DictWriter) -> Record:
         for case, values in groups.items():
             summary = aggregate(values, run["episode_length"])
             csv_rows.writerow(
-                {**{k: run[k] for k in COLUMNS}, "action_mode": mode, "case": case, **summary}
+                {**{k: run[k] for k in COLUMNS}, **(fields or {}), "action_mode": mode, "case": case, **summary}
             )
             scores[mode][case] = [summary["mean_return"], 100 * summary["success_rate"]]
-    return {"fingerprint": run["fingerprint"], "seed": run["seed"], "curve": run["curve"], "scores": scores}
+    result = {"fingerprint": run["fingerprint"], "seed": run["seed"], "curve": run["curve"], "scores": scores}
+    if "connected_fraction" in run:
+        fractions = run["connected_fraction"]
+        require(len(fractions) == len(run["curve"]) and all(
+            v is None or (type(v) in (float, int) and 0 <= v <= 1) for v in fractions
+        ), "Invalid connected fraction")
+        result["connected_fraction"] = fractions
+    return result
+
+
+def training_matrix(config: Record, groups: dict[tuple, list[Record]]) -> Record:
+    """Keep the planned grid intact, including conditions with no completed seeds."""
+    pilot = config.get("pilot")
+    if pilot:
+        models = {r[2] for r in config["rows"]}
+        require(pilot["model"] in models and len(models) == 2, "Pilot requires two distinct model sizes")
+    partial = config.get("ongoing", False)
+    require(type(partial) is bool, "Invalid ongoing flag")
+    sweep = config.get("sweep")
+    columns = list(config["tasks"])
+    if sweep:
+        require(len(columns) == 1, "A scenario sweep requires one task")
+        values = sweep["values"]
+        require(values and all(type(v) in (int, float) and math.isfinite(v) for v in values)
+                and len(values) == len(set(values)), "Invalid sweep values")
+        columns = [str(v) for v in values]
+    matrix, seen = [], set()
+    completed = planned = 0
+    for label, variant, model, gamma in config["rows"]:
+        seeds = pilot["seeds"] if pilot and model == pilot["model"] else config["seeds"]
+        require(seeds and seeds == sorted(set(seeds)), "Duplicate or unsorted training seeds")
+        planned += len(columns) * len(seeds)
+        row = (variant, model, gamma)
+        require(row not in seen, "Duplicate planned configuration")
+        seen.add(row)
+        cells = {}
+        for column in columns:
+            runs = sorted(groups.pop((row, column), []), key=lambda r: r["seed"])
+            actual = [r["seed"] for r in runs]
+            require(actual == seeds or (partial and len(set(actual)) == len(actual) and set(actual) <= set(seeds)),
+                    f"Wrong seeds for {label} on {column}")
+            cells[column] = runs
+            completed += len(runs)
+        matrix.append(dict(label=label, variant=variant, model=model, gamma=gamma, cells=cells))
+    require(not groups, "Unlisted method, model or condition")
+    require(completed > 0, "Study has no completed runs")
+    return dict(rows=matrix, completed=completed, planned=planned, ongoing=completed < planned)
 
 
 def comparison_notes(history: Record, revision: str, tasks: set[str], completed: date) -> Record:
@@ -135,9 +181,12 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
         return {**config, **data, "history": notes}
     require(bool(re.fullmatch(r"[a-z0-9-]+", key)), "Bad study key")
     path = DATA / f"{key}.zip"
+    sweep = config.get("sweep")
+    sweep_columns = {v: str(v) for v in sweep["values"]} if sweep else {}
+    extra = ["training_" + sweep["field"], "evaluation_" + sweep["field"]] if sweep else []
     out = io.StringIO()
     writer = csv.DictWriter(
-        out, fieldnames=[*COLUMNS, "action_mode", "case", *METRICS], lineterminator="\n"
+        out, fieldnames=[*COLUMNS, *extra, "action_mode", "case", *METRICS], lineterminator="\n"
     )
     writer.writeheader()
     groups: dict[tuple, list[Record]] = {}
@@ -173,27 +222,32 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
                 require(common.setdefault(field, run[field]) == run[field], f"Study mixes {field}")
             task = run["benchmark_id"]
             settings = {k: run[k] for k in ("scenario_overrides", "episode_length", "maturity", "cases")}
+            column = task
+            fields = {}
+            if sweep:
+                field = sweep["field"]
+                overrides = dict(run["scenario_overrides"])
+                value = overrides.pop(field, None)
+                require(type(value) in (int, float) and value in sweep_columns, "Unknown training condition")
+                require(run["cases"] == {"default": {field: sweep["evaluation"]}}, "Unexpected evaluation override")
+                settings["scenario_overrides"] = overrides
+                column = sweep_columns[value]
+                fields = dict(zip(extra, (value, sweep["evaluation"]), strict=True))
             require(tasks.setdefault(task, settings) == settings, "Mismatched task settings")
             row = (run["variant"], run["model_scale"], run["gamma"])
-            summary = summarize(run, writer)
+            summary = summarize(run, writer, fields)
             catalogue.add_run(key, run, summary)
-            groups.setdefault((row, task), []).append(summary)
+            if config.get("pilot"):
+                summary.update(first_date=run["first_training_date_utc"], last_date=run["completion_date_utc"])
+            groups.setdefault((row, column), []).append(summary)
 
-    require(set(tasks) == set(config["tasks"]), "Incomplete task set")
-    require(config["seeds"] == sorted(set(config["seeds"])), "Duplicate or unsorted training seeds")
-    matrix = []
-    for label, variant, model, gamma in config["rows"]:
-        cells = {}
-        for task in config["tasks"]:
-            runs = sorted(groups.pop(((variant, model, gamma), task), []), key=lambda r: r["seed"])
-            require([r["seed"] for r in runs] == config["seeds"], f"Wrong seeds for {label} on {task}")
-            cells[task] = runs
-        matrix.append(dict(label=label, variant=variant, model=model, gamma=gamma, cells=cells))
-    require(not groups, "Unlisted method or model")
-    variants = {row["variant"] for row in matrix}
+    require(set(tasks) == set(config["tasks"]) or (config.get("ongoing") and set(tasks) < set(config["tasks"])),
+            "Incomplete task set")
+    matrix = training_matrix(config, groups)
+    variants = {row["variant"] for row in matrix["rows"]}
     if len(variants) == 1:
         common["variant"] = variants.pop()
-    notes = comparison_notes(history, common["source_revision"], set(tasks), max(ends))
+    notes = comparison_notes(history, common["source_revision"], set(config["tasks"]), max(ends))
     report = path.with_suffix(".csv")
     if refresh_csv:
         report.write_text(out.getvalue(), encoding="utf-8", newline="\n")
@@ -204,7 +258,7 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
         **config,
         **common,
         "settings": tasks,
-        "rows": matrix,
+        **matrix,
         "history": notes,
         "first_date": min(starts).isoformat(),
         "last_date": max(ends).isoformat(),
@@ -251,11 +305,15 @@ def timeline_feed(reviewed_on: str, events: list[Record], studies: list[Record])
             source = by_key[event["study"]]
             entry = {
                 "study": source["key"],
-                "end_date": source["last_date"],
                 "title": source["name"],
                 "detail": source["description"],
                 "url": RESULTS_URL + "#" + source["key"],
             }
+            if source.get("ongoing"):
+                entry.update(ongoing=True, updated_on=source["last_date"], completed=source["completed"],
+                             planned=source["planned"], detail="Ongoing study. " + source["description"])
+            else:
+                entry["end_date"] = source["last_date"]
         else:
             source = event
             entry = {"title": event["title"], "detail": event["detail"], "url": RESULTS_URL + "#timeline"}

@@ -34,6 +34,60 @@ async function checkMethods(page) {
   assert.deepEqual(await links("#kl-means"), ["mappo__shared", "mat_ind__shared", "mat_qcx__shared"].map(docs));
 }
 
+async function checkWallStudies(page) {
+  const open = async key => {
+    await page.goto(new URL("index.html#" + key, page.url()).href);
+    await page.locator('#study-list a[aria-current][href="#' + key + '"]').waitFor();
+  };
+  await open("isolation");
+  const {completed, planned, groups} = await page.evaluate(() => ({
+    completed:study.completed, planned:study.planned,
+    groups:study.rows.flatMap(row => study.sweep.values.map(v => row.cells[v].length))
+  }));
+  assert.equal(planned, 48);
+  assert.equal(await page.locator("#progress").isVisible(), completed < planned);
+  if (completed < planned) {
+    assert.equal(await page.locator("#progress-count").innerText(), completed + " of 48 runs complete");
+    assert(await page.locator("#study-list a[aria-current] .ongoing").isVisible());
+  }
+  assert.equal(await page.locator("#scores .pending").count(), groups.filter(n => n === 0).length);
+  assert.deepEqual(await page.locator("#scores .partial").allTextContents(),
+    groups.filter(n => n > 0 && n < 3).map(n => n + "/3 seeds"));
+  const cell = page.locator('#scores .tile[data-row="0"][data-task="-0.003"]');
+  await cell.click();
+  assert.match(await cell.textContent(), /^35\.26%/);
+  assert.equal(await page.locator("#seeds tbody tr").count(), 3);
+  const params = new URLSearchParams((await page.locator("#compare-selected").getAttribute("href")).split("#")[1]);
+  assert.equal(params.get("task"), "SwarmBots-POWallMedium-v0");
+  assert.equal(params.get("runs").split(",").length, 3);
+  await page.locator('#training-metric [data-value="connectivity"]').click();
+  assert.match(await page.locator("#chart-note").innerText(), /active connection/);
+  await page.locator('#mode [data-value="stochastic"]').click();
+  assert.match(await cell.textContent(), /^27\.14%/);
+  await page.locator('#mode [data-value="deterministic"]').click();
+  await open("wall-shared");
+  assert(await page.locator("#training-metric").isHidden());
+  assert.match(await page.locator("#runs").innerText(), /^9 runs/);
+  assert.match(await page.locator("#provenance").innerText(), /24.*26 Dec 2026/);
+  assert.equal(await page.locator("#scores .seed-value").count(), 9);
+  await page.locator('#cohorts a[href="#wall-shared/pilot"]').click();
+  await page.locator('#cohorts a[aria-current][href="#wall-shared/pilot"]').waitFor();
+  assert.match(await page.locator("#cohorts [aria-current]").innerText(), /2\.5M pilot · 1 seed/);
+  assert.match(await page.locator("#provenance").innerText(), /26.*27 Dec 2026/);
+  assert.equal(await page.locator("#scores .tile").count(), 3);
+  assert.equal(await page.locator("#scores .seed-value").count(), 0);
+  assert.doesNotMatch(await page.locator("#training").innerText(), /±|NaN|undefined/);
+  assert.match(await page.locator("#hint").innerText(), /seed 42/);
+  await page.locator("#compare-selected").click();
+  const record = page.locator("#records p a").first();
+  await record.waitFor({state:"attached"});
+  assert.equal(await record.getAttribute("href"), "index.html#wall-shared/pilot");
+  await open("wall-methods");
+  assert(await page.locator("#cohorts").isHidden());
+  assert.equal(await page.locator("#scores .tile").count(), 7);
+  assert.match(await page.locator("#scores .tile").last().innerText(), /^85\.78%/);
+}
+
 async function checkNavigation(page) {
   const nav = page.locator("header nav").first();
   const links = ["Timeline", "Experiments", "Compare runs"];
@@ -83,14 +137,22 @@ async function check(page) {
   page.setDefaultTimeout(5000);
   await page.goto(file + "#task=SwarmBots-POWallMedium-v0&runs=");
   await page.locator("#empty").waitFor();
-  assert.equal(await page.locator("#list .method-link").count(), 10);
+  const wall = await page.evaluate(() => window.runCatalogue.runs.filter(r => r.benchmark_id === "SwarmBots-POWallMedium-v0"));
+  assert.equal(await page.locator("#list .method-link").count(), new Set(wall.map(r => r.config)).size);
   assert.equal(await page.locator("#list label .method-link").count(), 0);
-  for (const [term, count] of [["seed 42", 10], ["0.99", 3], ["tmasac γ=0.99 43", 1]]) {
+  for (const [term, count] of [["seed 42", wall.filter(r => r.seed === 42).length],
+    ["0.99", wall.filter(r => r.gamma === 0.99).length], ["tmasac γ=0.99 43 discount", 1], ["pilot", 3]]) {
     await page.locator("#query").fill(term);
     assert.equal(await page.locator("#list [data-run]").count(), count);
   }
   await page.locator("#query").clear();
   await click("filter");
+  await study.selectOption("Isolation penalty");
+  const penalty = page.getByLabel(/^Isolation penalty/);
+  await penalty.selectOption("-0.003");
+  assert.equal(await page.locator("#list [data-run]").count(),
+    wall.filter(r => r.scenario_overrides.units_without_connections_reward_weight === -0.003).length);
+  await penalty.selectOption("");
   await study.selectOption("Discount study");
   await page.getByLabel(/^Discount/).selectOption("0.99");
   assert.equal(await page.locator("#list [data-run]").count(), 3);
@@ -150,6 +212,7 @@ async function check(page) {
   assert(await page.locator("#csv-out").isDisabled());
   await checkNavigation(page);
   await checkMethods(page);
+  await checkWallStudies(page);
   assert.deepEqual(issues, []);
 }
 

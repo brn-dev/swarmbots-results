@@ -42,7 +42,11 @@ class CatalogueTests(unittest.TestCase):
         expected = set()
         for study in self.studies:
             for row in study.get("rows", []):
-                for task, runs in row["cells"].items():
+                for cell, runs in row["cells"].items():
+                    if not runs:
+                        self.assertTrue(study["ongoing"])
+                        continue
+                    task = next(iter(study["tasks"])) if "sweep" in study else cell
                     keys = {self.runs[r["fingerprint"]]["config"] for r in runs}
                     self.assertEqual(len(keys), 1)
                     key = keys.pop()
@@ -53,12 +57,55 @@ class CatalogueTests(unittest.TestCase):
                         run = self.runs[fingerprint]
                         self.assertEqual((task, row["variant"], summary["seed"]),
                                          (run["benchmark_id"], run["variant"], run["seed"]))
+                        if "sweep" in study:
+                            self.assertEqual(run["scenario_overrides"][study["sweep"]["field"]], float(cell))
                         self.assertIn(study["key"], run["studies"])
-                        self.assertFalse({"curve", "scores", "evaluations", "transfer"}.intersection(run))
+                        self.assertFalse({"curve", "connected_fraction", "scores", "evaluations", "transfer"}.intersection(run))
                         self.assertEqual(run["detail"], f"runs/{key}.js")
                         self.assertEqual(details[fingerprint]["curve"], summary["curve"])
                         self.assertEqual(details[fingerprint]["scores"], summary["scores"])
+                        if "connected_fraction" in summary:
+                            self.assertEqual(details[fingerprint]["connected_fraction"], summary["connected_fraction"])
         self.assertEqual(expected, set(self.runs))
+
+    def test_isolation_groups_only_completed_seeds_by_variant_model_and_training_penalty(self) -> None:
+        field = "units_without_connections_reward_weight"
+        task = "SwarmBots-POWallMedium-v0"
+        self.assertEqual(self.index["tasks"][task], "PO Wall Medium")
+        order = self.index["study_order"]
+        self.assertLess(order.index("isolation"), order.index("discount"))
+        runs = [r for r in self.runs.values() if "isolation" in r["studies"]]
+        with zipfile.ZipFile(build.DATA / "isolation.zip") as archive:
+            self.assertEqual({r["fingerprint"] + ".json" for r in runs}, set(archive.namelist()))
+        groups = {}
+        for run in runs:
+            self.assertEqual(run["benchmark_id"], task)
+            self.assertEqual(run["cases"], {"default": {field: 0}})
+            self.assertEqual(run["total_timesteps"], 40_000_000)
+            self.assertEqual(run["gamma"], 0.99)
+            self.assertTrue(run["wall_climb_flag"])
+            self.assertEqual(run["base_commit"], "385be528eccd77bbb8cd075ab8979bc4bc1f12e5")
+            self.assertEqual(run["source_revision"], "snapshot.deb488100035")
+            self.assertEqual(run["method"], {"mat_ind": "MAT · Independent",
+                                             "mat_ind__shared": "MAT · Independent (shared)"}[run["variant"]])
+            condition = (run["variant"], run["model_scale"], run["scenario_overrides"][field])
+            self.assertEqual(groups.setdefault(condition, run["config"]), run["config"])
+        self.assertGreater(len(groups), 1)
+        self.assertEqual(len(set(groups.values())), len(groups))
+
+    def test_only_shared_encoder_pilot_configurations_use_one_seed(self) -> None:
+        pilots = [r for r in self.runs.values() if r.get("pilot")]
+        self.assertEqual(len(pilots), 3)
+        self.assertEqual({r["variant"] for r in pilots}, {"mat_ind__shared", "mappo__shared", "mat_qcx__shared"})
+        for pilot in pilots:
+            self.assertEqual(pilot["studies"], ["wall-shared"])
+            self.assertEqual(pilot["model_scale"], "2.5M NOP0.75M")
+            self.assertEqual(pilot["seed"], 42)
+            larger = [r for r in self.runs.values() if "wall-shared" in r["studies"]
+                      and r["variant"] == pilot["variant"] and r["model_scale"] == "5M-2L NOP1M"]
+            self.assertEqual({r["seed"] for r in larger}, {42, 43, 44})
+            self.assertEqual({r["method"] for r in larger}, {pilot["method"]})
+            self.assertNotIn(pilot["config"], {r["config"] for r in larger})
 
     def test_shared_checkpoint_keeps_both_studies_and_both_action_modes(self) -> None:
         members = {r["fingerprint"] for r in self.runs.values() if "transfer" in r["studies"]}

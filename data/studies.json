@@ -41,6 +41,87 @@
     ]
   },
   {
+    "key": "wall-methods",
+    "name": "PO Wall methods",
+    "title": "Seven methods on PO Wall Medium",
+    "description": "Each method trained for 100M steps with γ = 0.99 and the 5M-2L preset. Only the critic received an indicator of whether each robot had crossed the centre of the wall.",
+    "architecture_note": "MAT-QCX used one decoder block. The current preset has two.",
+    "comparison": "The mini evaluation used γ = 0.995 and omitted the climb indicator. The discount study includes feedforward TMASAC on a different snapshot. The shared-encoder study used a later release with two decoder blocks for MAT-QCX. Differences between these studies cannot be attributed to encoder sharing alone.",
+    "version_note": "This modified 0.1.0a4 snapshot includes the wall climb indicator and the updated discount factor.",
+    "modification": "Climb indicator and γ = 0.99",
+    "seeds": [42, 43, 44],
+    "tasks": {
+      "SwarmBots-POWallMedium-v0": ["PO Wall Medium", "30 cm wall", "All robots must cross the wall. Actors receive no wall coordinates. The training reward does not penalise robots without a connection."]
+    },
+    "rows": [
+      ["MAPPO", "mappo__deepset_critic", "5M-2L NOP1M", 0.99],
+      ["MAT · Independent", "mat_ind", "5M-2L NOP1M", 0.99],
+      ["MAT · QCX", "mat_qcx", "5M-2L NOP1M", 0.99],
+      ["MATD3", "matd3__deepset_critic", "5M-2L NOP1M", 0.99],
+      ["MASAC", "masac__deepset_critic", "5M-2L NOP1M", 0.99],
+      ["TMASAC · Dec", "tmasac_dec", "5M-2L NOP1M", 0.99],
+      ["TMASAC · sLSTM", "tmasac__slstm", "5M-2L NOP1M", 0.99]
+    ]
+  },
+  {
+    "key": "wall-shared",
+    "name": "Shared encoders",
+    "title": "Shared encoders on PO Wall Medium",
+    "description": "MAPPO, MAT-Independent and MAT-QCX shared an encoder between actor and critic. After 100M steps, none of the nine 5M policies or three 2.5M pilot policies completed the task in either evaluation mode.",
+    "comparison": "Each 2.5M pilot used only seed 42. A single run cannot establish a model size effect. The earlier seven-method study used a different snapshot with separate encoders and a shallower MAT-QCX decoder. The isolation study adds a training penalty and uses a shorter training budget.",
+    "protocol": "Policy, value and next-observation prediction losses update the shared encoder. Privileged observations remain exclusive to the critic. The 5M-2L and 2.5M presets allocate an additional 1M and 0.75M parameters to the predictor, respectively. Neither group used an isolation penalty.",
+    "seeds": [42, 43, 44],
+    "pilot": {"model": "2.5M NOP0.75M", "seeds": [42]},
+    "tasks": {
+      "SwarmBots-POWallMedium-v0": ["PO Wall Medium", "30 cm wall", "All robots must cross the wall. Only the critic receives the climb indicator."]
+    },
+    "method_labels": {
+      "mappo__shared": "MAPPO (shared)",
+      "mat_ind__shared": "MAT · Independent (shared)",
+      "mat_qcx__shared": "MAT · QCX (shared)"
+    },
+    "rows": [
+      ["MAPPO", "mappo__shared", "5M-2L NOP1M", 0.99],
+      ["MAT · Independent", "mat_ind__shared", "5M-2L NOP1M", 0.99],
+      ["MAT · QCX", "mat_qcx__shared", "5M-2L NOP1M", 0.99],
+      ["MAPPO", "mappo__shared", "2.5M NOP0.75M", 0.99],
+      ["MAT · Independent", "mat_ind__shared", "2.5M NOP0.75M", 0.99],
+      ["MAT · QCX", "mat_qcx__shared", "2.5M NOP0.75M", 0.99]
+    ]
+  },
+  {
+    "key": "isolation",
+    "name": "Isolation penalty",
+    "row_heading": "Encoder · Size",
+    "title": "Isolation penalty on PO Wall Medium",
+    "ongoing": true,
+    "base_commit": "385be528eccd77bbb8cd075ab8979bc4bc1f12e5",
+    "modification": "Experimental training reward and connectivity measurements",
+    "description": "MAT-Independent policies train with four penalty weights for robots without a connection. Evaluation omits the penalty for every policy.",
+    "comparison": "The experimental wall scenario adds a training penalty and records connectivity. The 2.5M and 5M presets allocate an additional 0.75M and 1M parameters to next-observation prediction, respectively. With separate encoders, the predictor uses critic features. With a shared encoder, it uses shared features. The 100M benchmark runs differ in training budget and source.",
+    "version_note": "The experiment extends SwarmBots 0.1.0a5 with an optional isolation penalty and wall diagnostics. The linked commit identifies the base version.",
+    "observation": "At −0.003, shared-encoder policies succeeded in 35.3% of deterministic evaluations at 2.5M and 31.1% at 5M. During the final 2M training steps, 83% and 76% of robots, respectively, had at least one connection on average. At 0 and −0.0015, this fraction was about 1% in the completed runs.",
+    "protocol": "At each training step, the reward includes the penalty weight multiplied by the fraction of active robots with no active connection. All evaluation weights are zero. Connectivity measures the mean fraction of robots with at least one active connection, weighted by episode length within each training interval.",
+    "seeds": [42, 43, 44],
+    "tasks": {
+      "SwarmBots-POWallMedium-v0": ["PO Wall Medium", "30 cm wall", "All robots must cross the wall. Actors receive no wall coordinates. The critic observes whether each robot has crossed the centre of the wall."]
+    },
+    "sweep": {
+      "field": "units_without_connections_reward_weight",
+      "label": "Isolation penalty",
+      "focus": -0.003,
+      "values": [0, -0.0015, -0.003, -0.005],
+      "evaluation": 0
+    },
+    "method_labels": {"mat_ind": "MAT · Independent", "mat_ind__shared": "MAT · Independent (shared)"},
+    "rows": [
+      ["Shared · 2.5M", "mat_ind__shared", "2.5M NOP0.75M", 0.99],
+      ["Shared · 5M", "mat_ind__shared", "5M-2L NOP1M", 0.99],
+      ["Separate · 2.5M", "mat_ind", "2.5M NOP0.75M", 0.99],
+      ["Separate · 5M", "mat_ind", "5M-2L NOP1M", 0.99]
+    ]
+  },
+  {
     "key": "transfer",
     "name": "Zero-shot transfer",
     "title": "Swarm size and action sampling",

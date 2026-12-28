@@ -1,7 +1,10 @@
 {
-  "reviewed_on": "2026-12-20",
+  "reviewed_on": "2026-12-28",
   "reference": "SwarmBots 0.1.0a5",
   "included_changes": {
+    "7ac06498dceaaf3cc5055785a7967342479ebfdc+worktree.967fee2ffadb": ["wall-climb-flag", "gamma-099"],
+    "385be528eccd77bbb8cd075ab8979bc4bc1f12e5": ["wall-climb-flag", "gamma-099"],
+    "snapshot.deb488100035": ["wall-climb-flag", "gamma-099"],
     "ff55338a2167e712e5d997c195e0e6e549044b2d": [],
     "7ac06498dceaaf3cc5055785a7967342479ebfdc+worktree.bab1d02f5ff2": ["wall-climb-flag"]
   },

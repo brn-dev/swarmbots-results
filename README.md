@@ -2,15 +2,19 @@
 
 [Explore the results](https://results.swarmbots.dev/) or download the data below. The [SwarmBots repository](https://github.com/brn-dev/swarmbots) contains the environments, learning algorithms and [evaluation protocol](https://docs.swarmbots.dev/benchmark-protocol/).
 
-The alpha studies in the table use training seeds 42, 43 and 44 with a target of 100 million environment steps per run. Each policy uses the 5M-2L preset with a 1M next-observation prediction budget. Three training seeds give a first indication of variability. They do not establish a reliable ranking.
+The alpha studies target 100 million environment steps per training run, except for the 40 million-step isolation study. Most configurations use seeds 42, 43 and 44. Three seeds give a first indication of variability. The 2.5M shared-encoder pilot uses only seed 42.
 
 | Study | Dates (UTC) | Design | Policies | Scores | Data |
 | --- | --- | --- | ---: | --- | --- |
-| [Mini eval](https://results.swarmbots.dev/#mini) | 24 Nov – 17 Dec 2026 | 8 methods × 4 tasks, γ = 0.995 | 96 | [CSV](data/mini.csv) | [ZIP](data/mini.zip) |
-| [Discount study](https://results.swarmbots.dev/#discount) | 17–19 Dec 2026 | TMASAC on PO Wall Medium, γ = 0.99 or 0.995 | 6 | [CSV](data/discount.csv) | [ZIP](data/discount.zip) |
+| [Isolation penalty](https://results.swarmbots.dev/#isolation) | 27 Dec 2026 – ongoing | PO Wall Medium, 2 encoder settings × 2 sizes × 4 penalty weights | 16 of 48 as of 28 Dec | [CSV](data/isolation.csv) | [ZIP](data/isolation.zip) |
+| [Shared encoders](https://results.swarmbots.dev/#wall-shared) | 24–26 Dec 2026 | PO Wall Medium, 3 methods at 5M, γ = 0.99 | 9 | [CSV](data/wall-shared.csv) | [ZIP](data/wall-shared.zip) |
+| [Shared encoders · pilot](https://results.swarmbots.dev/#wall-shared/pilot) | 26–27 Dec 2026 | Same 3 methods at 2.5M, seed 42 only | 3 | [CSV](data/wall-shared.csv) | [ZIP](data/wall-shared.zip) |
+| [PO Wall methods](https://results.swarmbots.dev/#wall-methods) | 20–24 Dec 2026 | 7 methods on PO Wall Medium, γ = 0.99 | 21 | [CSV](data/wall-methods.csv) | [ZIP](data/wall-methods.zip) |
 | [Zero-shot transfer](https://results.swarmbots.dev/#transfer) | 19 Dec 2026 | PO Wall Medium and FindOpening, 2–10 robots, two action modes | 6 from the mini evaluation | [CSV](data/transfer.csv) | [ZIP](data/transfer.zip) |
+| [Discount study](https://results.swarmbots.dev/#discount) | 17–19 Dec 2026 | TMASAC on PO Wall Medium, γ = 0.99 or 0.995 | 6 | [CSV](data/discount.csv) | [ZIP](data/discount.zip) |
+| [Mini eval](https://results.swarmbots.dev/#mini) | 24 Nov – 17 Dec 2026 | 8 methods × 4 tasks, γ = 0.995 | 96 | [CSV](data/mini.csv) | [ZIP](data/mini.zip) |
 
-The mini evaluation used [ff55338a](https://github.com/brn-dev/swarmbots/tree/ff55338a2167e712e5d997c195e0e6e549044b2d). The discount study used a modified snapshot based on [7ac06498](https://github.com/brn-dev/swarmbots/tree/7ac06498dceaaf3cc5055785a7967342479ebfdc) with an additional privileged climb observation for the critic. The exact snapshot hash appears in each record. Compare discount factors within the second study. An apparent difference between studies can also reflect the change in critic inputs.
+The shared-encoder study and its pilot share one download. Filter by `model_scale` to separate them. The 5M-2L and 2.5M presets allocate an additional 1M and 0.75M parameters to next-observation prediction, respectively. The pilot alone cannot establish a model size effect.
 
 ## Compare runs
 
@@ -44,9 +48,12 @@ The [aggregation script](scripts/summarize_thesis.py) runs from the original tra
 
 The [benchmark timeline](https://results.swarmbots.dev/#timeline) places experiments alongside selected changes and releases. The bars show each study’s date range, with markers for releases during that period. The transfer study uses the evaluation date because it reused existing policies.
 
-Open **Changes since this snapshot** to see which training and environment changes affect the selected study. The notes compare against the named development defaults as of the displayed review date. The [shared change log](data/changes.json) records the changes already present in each source snapshot.
+Open **Changes since this snapshot** or **Study modifications** to review differences in training and evaluation. The [shared change log](data/changes.json) records which changes each source snapshot includes. The source version comes from the snapshot’s `pyproject.toml`. Each training record includes the exact source hash.
 
-The source version comes from the training snapshot’s `pyproject.toml`. The training snapshot for the mini evaluation specifies version 0.1.0a3 and includes the simulator and learner code subsequently released as 0.1.0a4. The discount study declares 0.1.0a4 with local changes, although the installed distribution still reported 0.1.0a3. Use the linked commits and snapshot hashes to identify the code.
+- **Mini eval** used [ff55338a](https://github.com/brn-dev/swarmbots/tree/ff55338a2167e712e5d997c195e0e6e549044b2d), which declares 0.1.0a3 and includes the simulator and learner code released in 0.1.0a4. Its wall critics lacked the climb indicator.
+- **Discount study** and **PO Wall methods** used different modified snapshots of [7ac06498](https://github.com/brn-dev/swarmbots/tree/7ac06498dceaaf3cc5055785a7967342479ebfdc), both declaring 0.1.0a4. Both added the climb indicator for the critic. Only the methods snapshot also changed the default γ to 0.99. Compare discount factors within the discount study.
+- **Shared encoders** used [0.1.0a5](https://github.com/brn-dev/swarmbots/tree/385be528eccd77bbb8cd075ab8979bc4bc1f12e5). Compared with PO Wall methods, the shared presets change critic inputs and prediction features. MAT-QCX also uses two decoder blocks instead of one. These differences limit conclusions about encoder sharing alone.
+- **Isolation penalty** used a modified 0.1.0a5 snapshot (`snapshot.deb488100035`) with connectivity measurements and an optional training penalty. MAT-Independent trains with shared or separate encoders at both sizes. Each step adds the weight (0, −0.0015, −0.003 or −0.005) times the fraction of active robots with no connection. Training returns include this term. Both evaluation modes set its weight to zero. Only completed runs contribute to results.
 
 ### Zero-shot transfer
 
@@ -60,14 +67,14 @@ The table gives the mean and population standard deviation across three training
 
 The [thesis experiment](https://dominikbaron.eu/thesis/MSc%20Thesis.pdf#page=63) used an older simulator, a different episode limit and a feedforward policy on PO Wall. Use the [project homepage](https://swarmbots.dev/#generalization) to view the two studies separately.
 
-### Mini evaluation and discount study
+### Training and final evaluation
 
 Dates span the earliest recorded training window through completion of the last evaluated run, in UTC.
 
-Select a cell to inspect the individual policies and their training curves. Deterministic and stochastic actions are evaluated separately on the same final checkpoint. Each test case uses 256 first episodes per evaluation seed, from 1000 through 1004. The dashboard shows means and population standard deviations across **training seeds**. Success rates appear as percentages, with deviations in percentage points. Return shading is relative to each task because the reward scales differ.
+Select a score to inspect the individual policies and their training curves. Deterministic and stochastic actions are evaluated separately on the same final checkpoint. Each test case uses 256 first episodes per evaluation seed, from 1000 through 1004. The dashboard averages over completed **training seeds** and reports population standard deviations for two or more seeds. Success rates appear as percentages, with deviations in percentage points. Return shading is relative to each task because the reward scales differ.
 
 - **WallMixed** samples either a 30 cm or a 40 cm wall at reset. Each checkpoint is tested separately at both heights. The combined score weights them equally. The pooled CSV rows summarize the same episodes as the two height rows.
-- **FindOpening** and **PO Wall Medium** use the registered task settings at the recorded revisions.
+- **FindOpening** and **PO Wall Medium** use the registered task settings at the recorded revisions except for the isolation experiment described above.
 - **PayloadGoalSequence** uses a custom fixed starting orientation, three ordered goals, additional goal and payload observations, a smooth approach potential and partial reward for holding. The archive records the exact overrides.
 - MAPPO, MASAC and MATD3 use Deep Set critics here. TMASAC Dec uses a decentralized actor. The CSV includes the exact preset names for all methods.
 
@@ -75,12 +82,13 @@ Select a cell to inspect the individual policies and their training curves. Dete
 
 The [transfer CSV](data/transfer.csv) has one row per task, swarm size and training seed. Each row gives both scores and the four possible paired outcomes. The [archive](data/transfer.zip) has one JSON file per task, size, training seed and mode. The `returns`, `lengths` and `successes` arrays use parallel simulation order. Match modes by task, size, training seed and array index. The build recomputes all scores from those arrays and checks the six checkpoint hashes against the mini evaluation.
 
-In the other two studies, each CSV row identifies a training run, action mode and evaluation case. The `seed` column is the training seed. The `*_sd_eval_seeds` columns describe dispersion across **evaluation seeds** within that run. For pooled results, cases are averaged within each evaluation seed first. CSV success rates and their deviations are fractions from 0 to 1.
+In each training study, a CSV row identifies a training run, action mode and evaluation case. The `seed` column is the training seed. The `*_sd_eval_seeds` columns describe dispersion across **evaluation seeds** within that run. For pooled results, cases are averaged within each evaluation seed first. CSV success rates and their deviations are fractions from 0 to 1.
 
-The mini evaluation and discount archives contain a JSON file per training run, named by its fingerprint. Each record includes the source and checkpoint hashes, task settings, model scale, training budget, actual steps and runtime versions. The recorded package version alone cannot identify a modified source snapshot.
+Training archives contain a JSON file per completed run, named by its fingerprint. Each record includes the source and checkpoint hashes, task settings, model scale, training budget, actual steps and runtime versions. The recorded package version alone cannot identify a modified source snapshot.
 
 - `evaluations[mode][case]` contains five seed records. Each has 256 aligned episode returns, lengths and success flags in environment order.
 - `curve` contains pairs of training return and success percentage. Each point pools logged training windows ending in the corresponding two-million-step interval, weighted by the episode count for each metric. Empty intervals are null. Windows ending beyond the training target are excluded. The final evaluation uses the actual last checkpoint, including any batch overshoot.
+- The isolation CSV separates training and evaluation weights. In the ZIP, `connected_fraction` gives the mean fraction of active robots with a connection in each training interval, weighted by episode length.
 
 ## Preview and update
 
@@ -105,6 +113,16 @@ python scripts/export.py /path/to/finished-batch -o data/my-study.zip
 
 Register the study and its comparison guidance in [studies.json](data/studies.json). Use a separate study when the source snapshot or observation contract changes. The exporter reads each batch’s `source/pyproject.toml`, first logged training window and completion record. The build derives the date range from the exported records.
 
+### Refreshing an ongoing study
+
+Updates are manual. Define the full set of conditions and seeds in [studies.json](data/studies.json) and set `"ongoing": true`. To refresh the isolation archive, run
+
+```sh
+python scripts/export.py --ongoing /path/to/queue -o data/isolation.zip
+```
+
+The exporter skips jobs without `completion.json` and validates every completed run. Review the written observations in `studies.json`, update `reviewed_on` in [changes.json](data/changes.json) and run `python scripts/build.py --refresh-csv`. Check the counts and dates in the table above against the new CSV and review the preview before publishing. Once all planned runs finish, remove the ongoing flag and export again without `--ongoing`.
+
 ### Adding a research note
 
 Add an entry to [notes.json](data/notes.json) with a unique, stable `key`. The newest note appears at `#research`. Each note retains its own `#research/<key>` link. Keep the original `date` and add `updated` when revising a note. Both dates use YYYY-MM-DD. A note records the release, source revision, observation, evidence, interpretation, limitations, setup and measurement procedure.
@@ -126,6 +144,8 @@ The timeline automatically includes all studies and comparison changes. Use `mil
 
 The same build writes [timeline.json](https://results.swarmbots.dev/timeline.json) for the project homepage. The feed contains `version` (currently `1`), `reviewed_on` and an `events` array, newest first. Each event has a UTC `date` (`YYYY-MM-DD`), `kind` (`study`, `release` or `change`), `title`, `detail`, absolute `url` and boolean `featured`.
 
-Alpha studies use their first training date or, for re-evaluations, their first evaluation date. The thesis uses its archive release date for both dates. Studies include a `study` key and inclusive `end_date`. Releases include the `release` version and development milestones include the `commit` hash. Changes with a `released_in` version link to the corresponding release notes. By default, the feed features studies and releases. Set `featured` to `true` or `false` on an entry in `studies.json` or `changes.json` to override that choice. The complete timeline always includes every event.
+Each study has a `study` key. Alpha studies use their first training date or, for re-evaluations, their first evaluation date. Completed studies include an inclusive `end_date`. The thesis uses its archive release date for both dates. Ongoing studies omit `end_date` and include `ongoing: true`, `updated_on` (the latest completed run’s UTC date), `completed` and `planned` run counts.
+
+Releases include the `release` version and development milestones include the `commit` hash. Changes with a `released_in` version link to the corresponding release notes. By default, the feed features studies and releases. Set `featured` to `true` or `false` on an entry in `studies.json` or `changes.json` to override that choice. The complete timeline always includes every event.
 
 The [Pages workflow](.github/workflows/pages.yml) validates pull requests and deploys the site on pushes to `main`. Select **GitHub Actions** as the source in [Pages settings](https://github.com/brn-dev/swarmbots-results/settings/pages).

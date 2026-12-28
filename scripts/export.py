@@ -1,4 +1,4 @@
-"""Export complete SwarmBots scheduler batches to one portable study."""
+"""Export verified SwarmBots scheduler runs to one portable study."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import statistics
 import sys
 import tomllib
 import zipfile
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ Record = dict[str, Any]
 MODES = ("deterministic", "stochastic")
 SEEDS = range(1000, 1005)
 WINDOW = 2_000_000
+ISOLATION_WEIGHT = "units_without_connections_reward_weight"
 
 
 def load(path: Path) -> Record:
@@ -36,9 +38,8 @@ def check_fields(data: Record, **expected: Any) -> None:
         require(key in data and data[key] == value, f"Unexpected or missing {key}")
 
 
-def curve(path: Path, budget: int) -> list[list[float] | None]:
-    """Pool each metric by its own episode count. Label windows by their last step."""
-    sums = [[0.0, 0, 0.0, 0] for _ in range(math.ceil(budget / WINDOW))]
+def training_windows(path: Path, budget: int) -> Iterator[tuple[int, Record]]:
+    """Assign each logged window to the interval containing its last step."""
     previous = 0
     with path.open(encoding="utf-8") as stream:
         for line in stream:
@@ -46,15 +47,33 @@ def curve(path: Path, budget: int) -> list[list[float] | None]:
             end = row["timesteps"]
             require(end >= previous and end > 0, "Overlapping training attempts")
             previous = end
-            if end > budget:
-                continue
-            bucket = sums[(end - 1) // WINDOW]
-            for i, name in [(0, "ep_rew"), (2, "ep_success_rate")]:
-                if name in row["metrics"]:
-                    metric = row["metrics"][name]
-                    bucket[i] += metric["mean"] * metric["n"]
-                    bucket[i + 1] += metric["n"]
+            if end <= budget:
+                yield (end - 1) // WINDOW, row["metrics"]
+
+
+def curve(path: Path, budget: int) -> list[list[float] | None]:
+    """Pool each metric by its own episode count."""
+    sums = [[0.0, 0, 0.0, 0] for _ in range(math.ceil(budget / WINDOW))]
+    for index, metrics in training_windows(path, budget):
+        bucket = sums[index]
+        for i, name in [(0, "ep_rew"), (2, "ep_success_rate")]:
+            if name in metrics:
+                metric = metrics[name]
+                bucket[i] += metric["mean"] * metric["n"]
+                bucket[i + 1] += metric["n"]
     return [[round(r / n, 6), round(s / k, 7)] if n and k else None for r, n, s, k in sums]
+
+
+def connected_fraction(path: Path, budget: int) -> list[float | None]:
+    """Connected steps sum the fraction of active units with a partner at each step."""
+    sums = [[0.0, 0.0] for _ in range(math.ceil(budget / WINDOW))]
+    for index, metrics in training_windows(path, budget):
+        connected, length = metrics["ep_task_connected_steps"], metrics["ep_len"]
+        require(connected["n"] == length["n"] > 0, "Mismatched connectivity episode counts")
+        require(0 <= connected["mean"] <= length["mean"] and length["mean"] > 0, "Invalid connected steps")
+        sums[index][0] += connected["mean"] * connected["n"]
+        sums[index][1] += length["mean"] * length["n"]
+    return [round(connected / steps, 7) if steps else None for connected, steps in sums]
 
 
 def evaluate(directory: Path, job: Record, completed: Record, revision: str) -> Record:
@@ -161,6 +180,8 @@ def export_run(root: Path, manifest: Record, job: Record, source_version: str) -
     )
     check_fields(training["model_scale"], name=job["model_scale"])
     check_fields(job, source_sha256=manifest["source_sha256"])
+    if manifest["source_commit"].startswith("snapshot."):
+        check_fields(manifest, source_commit="snapshot." + manifest["source_sha256"][:12])
     require(done["training_steps"] >= job["total_timesteps"], "Incomplete training")
     for value in (job["fingerprint"], done["checkpoint_sha256"], job["source_sha256"]):
         require(bool(re.fullmatch(r"[a-f0-9]{64}", value)), "Invalid SHA-256")
@@ -200,7 +221,7 @@ def export_run(root: Path, manifest: Record, job: Record, source_version: str) -
         "include_goal_inside_obs",
         "randomize_initial_swarm_z_rotation",
     }
-    numbers = {"towards_payload_softness", "goal_hold_reward_fraction"}
+    numbers = {"towards_payload_softness", "goal_hold_reward_fraction", ISOLATION_WEIGHT}
     require(
         not job["env_kwargs"]
         and all(
@@ -216,16 +237,26 @@ def export_run(root: Path, manifest: Record, job: Record, source_version: str) -
         "Review new method overrides before exporting",
     )
     cases = job.get("evaluation_cases", {"default": {}})
-    require(
-        all(
-            re.fullmatch(r"[a-z0-9_-]+", case)
-            and overrides.keys() <= {"wall_height_options"}
-            and all(type(h) in (int, float) for h in overrides.get("wall_height_options", []))
-            for case, overrides in cases.items()
-        ),
-        "Review new evaluation overrides before exporting",
-    )
     windows = path / "episode-windows.jsonl"
+    if ISOLATION_WEIGHT in job["scenario_kwargs"]:
+        check_fields(training["training_configuration"], scenario_kwargs=job["scenario_kwargs"])
+        check_fields(training["environment_settings"]["scenario"], **job["scenario_kwargs"])
+        require(
+            cases == {"default": {ISOLATION_WEIGHT: 0}}
+            and type(cases["default"][ISOLATION_WEIGHT]) in (int, float),
+            "Isolation evaluation must explicitly disable the training penalty",
+        )
+        config["connected_fraction"] = connected_fraction(windows, job["total_timesteps"])
+    else:
+        require(
+            all(
+                re.fullmatch(r"[a-z0-9_-]+", case)
+                and overrides.keys() <= {"wall_height_options"}
+                and all(type(h) in (int, float) for h in overrides.get("wall_height_options", []))
+                for case, overrides in cases.items()
+            ),
+            "Review new evaluation overrides before exporting",
+        )
     with windows.open(encoding="utf-8") as stream:
         first_window = json.loads(stream.readline())
     return dict(
@@ -249,7 +280,7 @@ def export_run(root: Path, manifest: Record, job: Record, source_version: str) -
     )
 
 
-def make_archive(roots: list[Path]) -> bytes:
+def make_archive(roots: list[Path], *, ongoing: bool = False) -> bytes:
     output = io.BytesIO()
     seen = set()
     with zipfile.ZipFile(output, "w") as archive:
@@ -259,6 +290,8 @@ def make_archive(roots: list[Path]) -> bytes:
                 version = tomllib.load(stream)["project"]["version"]
             for job in sorted(manifest["jobs"], key=lambda j: j["id"]):
                 try:
+                    if ongoing and not (root / "jobs" / job["id"] / "completion.json").exists():
+                        continue
                     record = export_run(root, manifest, job, version)
                     key = record["fingerprint"]
                     require(key not in seen, "Duplicate run")
@@ -273,10 +306,11 @@ def make_archive(roots: list[Path]) -> bytes:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("roots", nargs="+", type=Path, help="Completed queue directories")
+    parser.add_argument("roots", nargs="+", type=Path, help="Queue directories")
+    parser.add_argument("--ongoing", action="store_true", help="Skip jobs without a completion.json marker")
     parser.add_argument("-o", "--output", help="ZIP destination (default stdout)")
     args = parser.parse_args()
-    content = make_archive(args.roots)
+    content = make_archive(args.roots, ongoing=args.ongoing)
     if args.output:
         Path(args.output).write_bytes(content)
     else:

@@ -79,6 +79,7 @@ class Catalogue:
         require(len({key[:16] for key in self.runs}) == len(self.runs), "Ambiguous short run ID")
         (site / "runs").mkdir(exist_ok=True)
         tasks, names, methods = {}, {}, {}
+        base_commits, pilot_models = {}, {}
         thesis = []
         for study in studies:
             key = study["key"]
@@ -95,10 +96,18 @@ class Catalogue:
             if key == "transfer":
                 self._link_transfer(site)
                 continue
+            if "base_commit" in study:
+                base_commits[study["source_revision"]] = study["base_commit"]
+            if "pilot" in study:
+                pilot_models[key] = study["pilot"]["model"]
             for task, labels in study["tasks"].items():
                 tasks[task] = "PO Wall Medium" if task == THESIS_TASKS[WALL] else labels[0]
-            # Single-method studies can label rows by hyperparameter instead of by method.
-            if len({row["variant"] for row in study["rows"]}) > 1:
+            # Sweep row labels can include model sizes, while method filters span all studies.
+            variants = {row["variant"] for row in study["rows"]}
+            if "method_labels" in study:
+                require(set(study["method_labels"]) == variants, "Mismatched method labels")
+                methods.update(study["method_labels"])
+            elif len(variants) > 1:
                 for row in study["rows"]:
                     methods.setdefault(row["variant"], row["label"])
 
@@ -106,6 +115,10 @@ class Catalogue:
         runs = []
         for fingerprint, item in self.runs.items():
             run = dict(item, method=methods.get(item["variant"], item["variant"]))
+            if run["source_revision"] in base_commits:
+                run["base_commit"] = base_commits[run["source_revision"]]
+            if any(pilot_models.get(key) == run["model_scale"] for key in run["studies"]):
+                run["pilot"] = True
             if run["benchmark_id"] in wall_tasks:
                 run["wall_climb_flag"] = "wall-climb-flag" in history["included_changes"][run["source_revision"]]
             detail = self.details[run["config"]][fingerprint]
@@ -116,6 +129,7 @@ class Catalogue:
         for key, details in self.details.items():
             write_detail(site, key, details)
 
-        data = encode(dict(version=1, tasks=tasks, studies=names, runs=runs, thesis=thesis))
+        order = [s["key"] for s in sorted(studies, key=lambda s: s["first_date"], reverse=True) if s["key"] in names]
+        data = encode(dict(version=1, tasks=tasks, studies=names, study_order=order, runs=runs, thesis=thesis))
         (site / "catalogue.json").write_text(data + "\n", encoding="utf-8")
         (site / "catalogue.js").write_text(f"window.runCatalogue = {data};\n", encoding="utf-8")

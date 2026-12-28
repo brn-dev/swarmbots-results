@@ -21,7 +21,8 @@ function eventCard(event) {
     } else {
       const models = experiment.seeds.length * Object.keys(experiment.tasks).length;
       label = experiment.transfer ? "Study · " + models + " checkpoints re-evaluated" :
-        "Study · " + experiment.rows.length * models + " runs";
+        experiment.ongoing ? "Ongoing · " + experiment.completed + " of " + experiment.planned + " runs" :
+        "Study · " + experiment.completed + " runs";
     }
     link = '<a href="#' + experiment.key + '">Open results →</a>';
   } else if (release) {
@@ -37,7 +38,8 @@ function eventCard(event) {
   }
   return '<li class="event ' + kind + '">' +
     '<div class="event-date"><time datetime="' + date + '">' + day + '</time>' +
-      (experiment && date !== experiment.last_date ? '<small>to ' + utcDate.format(new Date(experiment.last_date)) + '</small>' : '') + '</div>' +
+      (experiment?.ongoing ? '<small>Updated ' + utcDate.format(new Date(experiment.last_date)) + '</small>' :
+        experiment && date !== experiment.last_date ? '<small>to ' + utcDate.format(new Date(experiment.last_date)) + '</small>' : '') + '</div>' +
     '<article><div class="event-meta"><span>' + esc(label) + '</span>' + link + '</div>' +
     '<h2>' + esc(title) + '</h2><p>' + esc(detail) + '</p>' + context + '</article></li>';
 }
