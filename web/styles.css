@@ -391,6 +391,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
 }
 @media(max-width:560px) {
   nav a {font-size:13px}
+  .top nav a {font-size:clamp(12px,3.55vw,13px); padding:0 2px}
   #study-list a {font-size:12px; padding:0 3px}
   nav small {font-size:10px}
   .controls {display:grid; grid-template-columns:1fr}

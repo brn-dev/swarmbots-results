@@ -1,0 +1,43 @@
+main.wrap,footer.wrap {max-width:1180px}
+.heading {padding-bottom:0}
+.intro {color:var(--slate); margin-bottom:22px}
+.panel {padding:0 clamp(16px,2.4vw,32px)}
+section {display:grid; grid-template-columns:1.28fr 1fr; align-items:center; gap:5%; padding:26px 0}
+section + section {border-top:1px solid var(--line)}
+h2 {font-size:clamp(19px,1.7vw,22px); line-height:1.25; text-wrap:balance}
+section p {color:#394e52; margin-top:9px; line-height:1.52}
+strong {color:var(--ink); font-weight:600}
+.note,.finding-meta {color:var(--slate); font-size:13px}
+.finding-meta {display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px; margin-bottom:7px}
+.finding-meta time {font-weight:600; color:var(--teal-dark)}
+.sources {display:flex; gap:6px 20px; flex-wrap:wrap; margin-top:13px; font-size:13px; font-weight:600}
+.sources a::after {content:" →"}
+aside {background:#eff8f7; border-left:3px solid var(--cyan); padding:15px 19px; font-size:14px}
+aside h3 {color:var(--teal-dark); font-size:15px}
+aside p {margin-top:5px}
+aside .sources {margin-top:8px}
+table {border-spacing:0; line-height:1.3}
+th,td {padding:9px 5px}
+tr > :first-child {padding-left:0}
+tr > :not(:first-child) {text-align:right}
+thead th {color:var(--slate); padding-top:0; border-bottom:1px solid #b7cfce}
+tbody th {font-size:14px; font-weight:500}
+tbody tr + tr > * {border-top:1px solid #e6eeed}
+td.rate {position:relative; isolation:isolate; font-weight:600; width:30%}
+td.rate::before {content:""; position:absolute; inset:4px auto 4px 0; width:var(--rate); background:var(--tint); z-index:-1; border-radius:3px}
+td small {display:block; color:var(--slate); font-weight:400}
+@media(max-width:900px) {
+  main.wrap,footer.wrap {max-width:670px}
+  section {grid-template-columns:1fr; gap:19px; padding:22px 0}
+  .intro {font-size:14px; margin-bottom:16px}
+}
+@media(max-width:560px) {
+  .finding-meta {font-size:12px}
+  .panel {padding:0 14px}
+  section {font-size:14px}
+  .sources {gap:6px 15px}
+  table,tbody th {font-size:13px}
+  th,td {padding:8px 3px}
+  thead th {font-size:12px}
+  aside {padding:12px}
+}

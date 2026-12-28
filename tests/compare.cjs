@@ -104,7 +104,7 @@ async function checkWallStudies(page) {
 
 async function checkNavigation(page) {
   const nav = page.locator("header nav").first();
-  const links = ["Timeline", "Experiments", "Compare runs"];
+  const links = ["Timeline", "Findings", "Experiments", "Compare runs"];
   const list = page.locator("#study-list");
   async function checkSection(section) {
     await nav.locator("a[aria-current]").filter({hasText:section}).waitFor();
@@ -117,6 +117,23 @@ async function checkNavigation(page) {
   await checkSection("Compare runs");
   await nav.getByText("Timeline", {exact:true}).click();
   await checkSection("Timeline");
+  await nav.getByText("Findings", {exact:true}).click();
+  await checkSection("Findings");
+  const dates = await page.locator("main section").evaluateAll(items =>
+    items.map(section => section.querySelector("time").dateTime));
+  assert.deepEqual(dates, [...dates].sort().reverse());
+  const targets = await page.locator("main .sources a").evaluateAll(items => items.map(a => a.hash.split("/")[0]));
+  for (const study of ["mini", "thesis", "discount", "transfer", "wall-methods", "wall-shared", "isolation"]) {
+    assert(targets.includes("#" + study));
+  }
+  assert.deepEqual(await page.locator("#discount .rate").allTextContents(), ["3.05%", "88.46%"]);
+  assert.deepEqual(await page.locator("#transfer .rate").allTextContents(),
+    ["97.01%", "99.28%", "86.72%", "89.39%", "86.85%", "92.71%"]);
+  await page.locator('#encoders a[href="index.html#wall-shared/pilot"]').click();
+  await page.locator('#cohorts a[aria-current][href="#wall-shared/pilot"]').waitFor();
+  await checkSection("Experiments");
+  await nav.getByText("Findings", {exact:true}).click();
+  await checkSection("Findings");
   await nav.getByText("Experiments", {exact:true}).click();
   await checkSection("Experiments");
   assert.equal(await list.locator("a[aria-current]").count(), 1);

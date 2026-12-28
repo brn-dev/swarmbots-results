@@ -16,6 +16,7 @@ from pathlib import Path
 
 from catalogue import Catalogue
 from export import MODES, SEEDS, WINDOW, Record, require
+from findings import render_findings
 from ppo_kl import read_ppo_kl
 from thesis import read_curves, read_thesis
 from transfer import read_transfer
@@ -402,21 +403,29 @@ def research_notes(notes: list[Record], study_keys: set[str]) -> list[Record]:
 def build(refresh_csv: bool) -> None:
     SITE.mkdir(exist_ok=True)
     web = ROOT / "web"
-    header = (web / "header.html").read_text(encoding="utf-8").rstrip()
-    marker = "  <!-- site header -->"
-    for page in ("index.html", "compare.html"):
-        template = (web / page).read_text(encoding="utf-8")
-        require(template.count(marker) == 1, f"Expected one site header in {page}")
-        (SITE / page).write_text(template.replace(marker, header), encoding="utf-8")
-    for name in (
-        "styles.css", "dashboard.js", "timeline.js", "research.js", "transfer.js", "thesis.js", "swarmbots.svg",
-        "compare.css", "compare.js", "comparison-plot.js", "method-links.js",
-    ):
-        shutil.copyfile(web / name, SITE / name)
     configs = json.loads((DATA / "studies.json").read_text(encoding="utf-8"))
     history = json.loads((DATA / "changes.json").read_text(encoding="utf-8"))
     catalogue = Catalogue()
     studies = [read_study(config, history, refresh_csv, catalogue) for config in configs]
+    header = (web / "header.html").read_text(encoding="utf-8").rstrip()
+    marker = "  <!-- site header -->"
+    for page in ("index.html", "compare.html", "findings.html"):
+        template = (web / page).read_text(encoding="utf-8")
+        require(template.count(marker) == 1, f"Expected one site header in {page}")
+        if page == "findings.html":
+            template = render_findings(template, studies)
+        # The dashboard selects its active link from the current URL fragment.
+        page_header = header
+        if page != "index.html":
+            link = f'href="{page}"'
+            require(header.count(link) == 1, f"Expected one navigation link for {page}")
+            page_header = header.replace(link, f'{link} aria-current="page"')
+        (SITE / page).write_text(template.replace(marker, page_header), encoding="utf-8")
+    for name in (
+        "styles.css", "dashboard.js", "timeline.js", "research.js", "transfer.js", "thesis.js", "swarmbots.svg",
+        "compare.css", "compare.js", "comparison-plot.js", "method-links.js", "findings.css",
+    ):
+        shutil.copyfile(web / name, SITE / name)
     payload = json.dumps(studies, allow_nan=False, separators=(",", ":"))
     events = timeline_events(history, studies)
     catalogue.write(SITE, studies, history)

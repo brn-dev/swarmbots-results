@@ -3,7 +3,6 @@
 (() => {
   const {runs, studies, study_order, tasks, thesis} = window.runCatalogue;
   const $ = id => document.getElementById(id);
-  $("compare-link").setAttribute("aria-current", "page");
   const esc = s => String(s).replaceAll("&", "&amp;").replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const unique = values => [...new Set(values)];

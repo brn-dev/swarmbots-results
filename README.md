@@ -16,6 +16,14 @@ The alpha studies target 100 million environment steps per training run, except 
 
 The shared-encoder study and its pilot share one download. Filter by `model_scale` to separate them. The 5M-2L and 2.5M presets allocate an additional 1M and 0.75M parameters to next-observation prediction, respectively. The pilot alone cannot establish a model size effect.
 
+## Findings
+
+[Findings](https://results.swarmbots.dev/findings.html) groups related studies by question, newest results first. Each section links to the original experiments. Historical training results and preliminary evaluations are labelled separately.
+
+List the studies that supply each finding in its HTML marker, for example `<!-- finding: discount wall-methods -->`. The build uses the latest result date among those studies. The timeline uses study start dates. Keep earlier context with the finding it explains. Findings with the same date retain their order in the template.
+
+When publishing new data, review the conclusions in [findings.html](web/findings.html). Update an existing question when the new study addresses it. The [build helper](scripts/findings.py) calculates the tables from the validated study records, including the number of available seeds for incomplete conditions. Check the interpretation, study links and any reuse of earlier runs before publication.
+
 ## Compare runs
 
 [Compare runs](https://results.swarmbots.dev/compare.html) opens the two discount conditions on PO Wall Medium. Select a task and choose whole configurations or individual training seeds. Search accepts a method, a seed, a discount factor or part of a revision. Filters narrow the list without removing curves already selected. Each study also links to the comparison for the selected result.
