@@ -163,6 +163,34 @@ def comparison_notes(history: Record, revision: str, tasks: set[str], completed:
     return {"reviewed_on": history["reviewed_on"], "reference": history["reference"], "changes": changes}
 
 
+def publish_archive(path: Path, config: Record) -> set[str]:
+    """Include referenced records in the download while keeping one tracked copy per run."""
+    target = SITE / path.name
+    shutil.copyfile(path, target)
+    reuse = config.get("reuse")
+    if not reuse:
+        return set()
+    origin = reuse["study"]
+    require(bool(re.fullmatch(r"[a-z0-9-]+", origin)) and origin != config["key"], "Invalid source study")
+    rows = [r for r in config["rows"] if r[1] == reuse["variant"] and r[3] == reuse["gamma"]]
+    require(len(rows) == 1, "Expected one referenced method")
+    _, variant, model, gamma = rows[0]
+    imported = set()
+    with zipfile.ZipFile(DATA / f"{origin}.zip") as source, zipfile.ZipFile(target, "a") as out:
+        for entry in source.infolist():
+            raw = source.read(entry)
+            run = json.loads(raw)
+            if run["benchmark_id"] not in config["tasks"] or (
+                run["variant"], run["model_scale"], run["gamma"]
+            ) != (variant, model, gamma):
+                continue
+            require(entry.filename not in out.namelist(), "Duplicate referenced run")
+            out.writestr(entry, raw)
+            imported.add(entry.filename)
+    require(len(imported) == len(config["seeds"]) * len(config["tasks"]), "Incomplete referenced method")
+    return imported
+
+
 def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Catalogue) -> Record:
     key = config["key"]
     if key == "thesis":
@@ -194,20 +222,30 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
     tasks: Record = {}
     seen = set()
     starts, ends = [], []
-    with zipfile.ZipFile(path) as archive:
+    imported = publish_archive(path, config)
+    reuse = dict(config.get("reuse", {}))
+    with zipfile.ZipFile(SITE / path.name) as archive:
         for entry in sorted(archive.infolist(), key=lambda e: e.filename):
             require(entry.filename not in seen, "Duplicate run")
             seen.add(entry.filename)
             run = json.loads(archive.read(entry))
-            starts.append(date.fromisoformat(run["first_training_date_utc"]))
-            ends.append(date.fromisoformat(run["completion_date_utc"]))
-            require(starts[-1] <= ends[-1], "Training date follows completion")
+            start = date.fromisoformat(run["first_training_date_utc"])
+            end = date.fromisoformat(run["completion_date_utc"])
+            require(start <= end, "Training date follows completion")
+            if entry.filename in imported:
+                reuse["first_date"] = min(reuse.get("first_date", start.isoformat()), start.isoformat())
+                reuse["last_date"] = max(reuse.get("last_date", end.isoformat()), end.isoformat())
+                source = reuse
+            else:
+                starts.append(start)
+                ends.append(end)
+                source = common
             require(entry.filename == run["fingerprint"] + ".json", "Unexpected filename")
             for field in ("fingerprint", "checkpoint_sha256", "source_sha256"):
                 require(bool(re.fullmatch(r"[0-9a-f]{64}", run[field])), f"Invalid {field}")
+            for field in ("source_sha256", "source_revision"):
+                require(source.setdefault(field, run[field]) == run[field], f"Study mixes {field}")
             for field in (
-                "source_sha256",
-                "source_revision",
                 "source_version",
                 "num_envs",
                 "use_nop",
@@ -244,6 +282,10 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
     require(set(tasks) == set(config["tasks"]) or (config.get("ongoing") and set(tasks) < set(config["tasks"])),
             "Incomplete task set")
     matrix = training_matrix(config, groups)
+    if reuse:
+        require(starts and reuse["last_date"] <= min(starts).isoformat(), "Expected an earlier source study")
+        reuse["count"] = len(imported)
+        common["reuse"] = reuse
     variants = {row["variant"] for row in matrix["rows"]}
     if len(variants) == 1:
         common["variant"] = variants.pop()
@@ -253,7 +295,6 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
         report.write_text(out.getvalue(), encoding="utf-8", newline="\n")
     require(report.read_text(encoding="utf-8") == out.getvalue(), f"Stale {report.name}, run --refresh-csv")
     shutil.copyfile(report, SITE / report.name)
-    shutil.copyfile(path, SITE / path.name)
     return {
         **config,
         **common,

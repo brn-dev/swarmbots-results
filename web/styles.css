@@ -124,6 +124,9 @@ th {text-align:left; font-weight:600; font-size:13px}
 #scale {gap:8px}
 .ramp {height:10px; width:112px; border-radius:4px; background:linear-gradient(to right,var(--score-colors))}
 #hint {margin-top:12px}
+#reuse-note {margin-top:12px}
+#reuse-note a {font-weight:600; text-decoration:underline; text-underline-offset:2px}
+#scores sup {margin-left:2px; color:var(--teal)}
 .detail {display:flex; flex-direction:column}
 .detail h2 {margin-top:4px; font-size:21px}
 .big {font-size:32px; font-weight:650; letter-spacing:-.9px; margin:9px 0 1px}

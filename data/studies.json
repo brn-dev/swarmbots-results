@@ -43,11 +43,12 @@
   {
     "key": "wall-methods",
     "name": "PO Wall methods",
-    "title": "Seven methods on PO Wall Medium",
+    "title": "Eight methods on PO Wall Medium",
+    "reuse": {"study": "discount", "variant": "tmasac", "gamma": 0.99},
     "description": "Each method trained for 100M steps with γ = 0.99 and the 5M-2L preset. Only the critic received an indicator of whether each robot had crossed the centre of the wall.",
     "architecture_note": "MAT-QCX used one decoder block. The current preset has two.",
-    "comparison": "The mini evaluation used γ = 0.995 and omitted the climb indicator. The discount study includes feedforward TMASAC on a different snapshot. The shared-encoder study used a later release with two decoder blocks for MAT-QCX. Differences between these studies cannot be attributed to encoder sharing alone.",
-    "version_note": "This modified 0.1.0a4 snapshot includes the wall climb indicator and the updated discount factor.",
+    "comparison": "Feedforward TMASAC used γ = 0.99 explicitly in the discount study. The other seven methods used a later snapshot that set the same value as the default. Both snapshots included the critic’s climb indicator. The mini evaluation used γ = 0.995 and omitted the indicator. The shared-encoder study also changed the MAT-QCX decoder depth, so comparisons cannot isolate the effect of encoder sharing.",
+    "version_note": "The seven methods trained in this batch used a modified 0.1.0a4 snapshot with the climb indicator and the updated discount factor.",
     "modification": "Climb indicator and γ = 0.99",
     "seeds": [42, 43, 44],
     "tasks": {
@@ -59,6 +60,7 @@
       ["MAT · QCX", "mat_qcx", "5M-2L NOP1M", 0.99],
       ["MATD3", "matd3__deepset_critic", "5M-2L NOP1M", 0.99],
       ["MASAC", "masac__deepset_critic", "5M-2L NOP1M", 0.99],
+      ["TMASAC", "tmasac", "5M-2L NOP1M", 0.99],
       ["TMASAC · Dec", "tmasac_dec", "5M-2L NOP1M", 0.99],
       ["TMASAC · sLSTM", "tmasac__slstm", "5M-2L NOP1M", 0.99]
     ]
@@ -68,7 +70,7 @@
     "name": "Shared encoders",
     "title": "Shared encoders on PO Wall Medium",
     "description": "MAPPO, MAT-Independent and MAT-QCX shared an encoder between actor and critic. After 100M steps, none of the nine 5M policies or three 2.5M pilot policies completed the task in either evaluation mode.",
-    "comparison": "Each 2.5M pilot used only seed 42. A single run cannot establish a model size effect. The earlier seven-method study used a different snapshot with separate encoders and a shallower MAT-QCX decoder. The isolation study adds a training penalty and uses a shorter training budget.",
+    "comparison": "Each 2.5M pilot used only seed 42. A single run cannot establish a model size effect. The earlier PO Wall methods study used separate encoders and a shallower MAT-QCX decoder. The isolation study adds a training penalty and uses a shorter training budget.",
     "protocol": "Policy, value and next-observation prediction losses update the shared encoder. Privileged observations remain exclusive to the critic. The 5M-2L and 2.5M presets allocate an additional 1M and 0.75M parameters to the predictor, respectively. Neither group used an isolation penalty.",
     "seeds": [42, 43, 44],
     "pilot": {"model": "2.5M NOP0.75M", "seeds": [42]},

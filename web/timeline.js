@@ -22,6 +22,8 @@ function eventCard(event) {
       const models = experiment.seeds.length * Object.keys(experiment.tasks).length;
       label = experiment.transfer ? "Study · " + models + " checkpoints re-evaluated" :
         experiment.ongoing ? "Ongoing · " + experiment.completed + " of " + experiment.planned + " runs" :
+        experiment.reuse ? "Study · " + (experiment.completed - experiment.reuse.count) + " new runs + " +
+          experiment.reuse.count + " reused" :
         "Study · " + experiment.completed + " runs";
     }
     link = '<a href="#' + experiment.key + '">Open results →</a>';

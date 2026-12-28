@@ -84,8 +84,22 @@ async function checkWallStudies(page) {
   assert.equal(await record.getAttribute("href"), "index.html#wall-shared/pilot");
   await open("wall-methods");
   assert(await page.locator("#cohorts").isHidden());
-  assert.equal(await page.locator("#scores .tile").count(), 7);
+  assert.equal(await page.locator("#scores .tile").count(), 8);
   assert.match(await page.locator("#scores .tile").last().innerText(), /^85\.78%/);
+  assert.match(await page.locator("#runs").innerText(), /21 new \+ 3 reused/);
+  const regular = page.locator("#scores tbody tr").filter({has:page.getByRole("link", {name:"TMASAC", exact:true})});
+  assert.equal(await regular.locator("sup").count(), 1);
+  assert.match(await regular.locator(".tile").innerText(), /^88\.46%/);
+  await regular.locator(".tile").click();
+  assert.equal(await page.locator("#selection h2").innerText(), "TMASAC");
+  assert.equal(await page.locator("#compare-legend span").count(), 8);
+  const link = await page.locator("#compare-selected").getAttribute("href");
+  await page.locator('#mode [data-value="stochastic"]').click();
+  assert.match(await regular.locator(".tile").innerText(), /^86\.17%/);
+  await page.locator("#reuse-note a").click();
+  await page.locator('#study-list a[aria-current][href="#discount"]').waitFor();
+  assert(await page.locator("#reuse-note").isHidden());
+  assert.equal(await page.locator("#compare-selected").getAttribute("href"), link);
 }
 
 async function checkNavigation(page) {
@@ -153,7 +167,10 @@ async function check(page) {
   assert.equal(await page.locator("#list [data-run]").count(),
     wall.filter(r => r.scenario_overrides.units_without_connections_reward_weight === -0.003).length);
   await penalty.selectOption("");
+  await study.selectOption("PO Wall methods");
+  assert.equal(await page.locator("#list [data-run]").count(), 24);
   await study.selectOption("Discount study");
+  assert.equal(await page.locator("#list [data-run]").count(), 6);
   await page.getByLabel(/^Discount/).selectOption("0.99");
   assert.equal(await page.locator("#list [data-run]").count(), 3);
   assert.deepEqual(shards, []);

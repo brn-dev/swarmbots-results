@@ -121,6 +121,29 @@ class CatalogueTests(unittest.TestCase):
             for mode in MODES:
                 self.assertEqual(scores[mode], [float(row[f"{mode}_mean_return"]), 100 * float(row[f"{mode}_success_rate"])])
 
+    def test_wall_methods_reuses_only_discount_099_with_original_records(self) -> None:
+        wall = next(s for s in self.studies if s["key"] == "wall-methods")
+        self.assertEqual((wall["completed"], wall["first_date"], wall["last_date"]), (24, "2026-12-20", "2026-12-24"))
+        self.assertEqual((wall["reuse"]["first_date"], wall["reuse"]["last_date"]), ("2026-12-17", "2026-12-18"))
+        members = {k for k, r in self.runs.items() if "wall-methods" in r["studies"]}
+        discount = {k for k, r in self.runs.items() if "discount" in r["studies"]}
+        shared = members & discount
+        self.assertEqual((len(members), len(discount), len(shared)), (24, 6, 3))
+        self.assertEqual(shared, {k for k in discount if self.runs[k]["gamma"] == 0.99})
+        self.assertEqual({self.runs[k]["seed"] for k in shared}, {42, 43, 44})
+        with zipfile.ZipFile(self.site / "wall-methods.zip") as combined, zipfile.ZipFile(build.DATA / "discount.zip") as source:
+            self.assertEqual(set(combined.namelist()), {k + ".json" for k in members})
+            for key in shared:
+                self.assertEqual(self.runs[key]["studies"], ["discount", "wall-methods"])
+                self.assertEqual(combined.read(key + ".json"), source.read(key + ".json"))
+        def scores(name: str) -> list[dict[str, str]]:
+            with (self.site / name).open(encoding="utf-8", newline="") as stream:
+                return list(csv.DictReader(stream))
+        rows = scores("wall-methods.csv")
+        self.assertEqual(len(rows), 48)
+        self.assertCountEqual([row for row in rows if row["variant"] == "tmasac"],
+                              [row for row in scores("discount.csv") if float(row["gamma"]) == 0.99])
+
     def test_same_variant_and_discount_keep_different_critic_inputs_separate(self) -> None:
         rows = [r for r in self.runs.values() if r["benchmark_id"] == "SwarmBots-POWallMedium-v0"
                 and r["variant"] == "tmasac" and r["gamma"] == 0.995]

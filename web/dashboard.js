@@ -59,7 +59,7 @@ function renderHistory() {
   const commit = study.base_commit || revision;
   const link = "https://github.com/brn-dev/swarmbots/commit/" + encodeURIComponent(commit);
   const updated = study.ongoing ? '<span>Updated ' + utcDate.format(new Date(study.last_date)) + '</span>' : "";
-  const period = study.ongoing ? "Training began, UTC" : study.transfer ? "Evaluation dates, UTC" :
+  const period = study.reuse ? "Dates of the new runs, UTC" : study.ongoing ? "Training began, UTC" : study.transfer ? "Evaluation dates, UTC" :
     "First recorded training window through final evaluation, UTC";
   $("history-label").textContent = study.modification ? "Study modifications" : "Changes since this snapshot";
   $("provenance").innerHTML =
@@ -197,7 +197,17 @@ function showPage() {
   }
   $("matrix-heading").textContent = study.pilotSelected ? "Pilot evaluation" :
     study.sweep ? study.sweep.label + " weight" : "Final evaluation";
-  $("runs").textContent = (study.ongoing ? "" : study.completed + " runs · ") + millions(study.total_timesteps) + " steps per run";
+  const reuse = study.reuse;
+  const count = reuse ? (study.completed - reuse.count) + " new + " + reuse.count + " reused" : study.completed + " runs";
+  $("runs").textContent = (study.ongoing ? "" : count + " · ") + millions(study.total_timesteps) + " steps per run";
+  $("reuse-note").hidden = !reuse;
+  if (reuse) {
+    const origin = studies.find(s => s.key === reuse.study);
+    const method = study.rows.find(r => r.variant === reuse.variant && r.gamma === reuse.gamma);
+    $("reuse-note").innerHTML = '* ' + esc(method.label) + ' scores and curves are from the ' +
+      '<a href="#' + esc(origin.key) + '">' + esc(origin.name) + '</a> (γ = ' + reuse.gamma + ', ' +
+      esc(dateRange(reuse)) + ').';
+  }
   $("statistic").textContent = study.seeds.length === 1 ? "Single training seed" :
     "Mean ± SD across " + (study.ongoing ? "available" : study.seeds.length) + " training seeds";
   $("finding").hidden = !study.observation;
@@ -286,9 +296,10 @@ function renderMatrix() {
         const run = r.cells[task].find(item => item.seed === seed);
         return run ? '<td class="seed-value">' + valueLabel(score(run, task)[metric]) + '</td>' : '<td class="pending">Pending</td>';
       }));
+      const reused = study.reuse?.variant === r.variant && study.reuse.gamma === r.gamma;
       const label = study.variant ? esc(r.label) : methodLink(r.variant, r.label);
       return '<tr><th scope="row" title="' + esc(r.variant) + '">' + label +
-        '</th>' + cells.join("") + '</tr>';
+        (reused ? '<sup aria-describedby="reuse-note">*</sup>' : '') + '</th>' + cells.join("") + '</tr>';
     }).join("") + '</tbody>';
   $("scale").innerHTML = (metric ? "0%" : "Low") + '<span class="ramp"></span>' +
     (metric ? "100%" : "High within task");
@@ -418,7 +429,8 @@ function drawTrainingPlot(target, label, runs, metric, stepSize, total, band = n
     guide.setAttribute("visibility", "visible");
     tip.innerHTML = text.map(esc).join("<br>");
     tip.hidden = false;
-    tip.style.left = (pixel > width * .55 ? pixel - tip.offsetWidth - 8 : pixel + 8) + "px";
+    const offset = pixel > width * .55 ? pixel - tip.offsetWidth - 8 : pixel + 8;
+    tip.style.left = Math.max(0, Math.min(offset, width - tip.offsetWidth)) + "px";
   }
   function hide() {
     tip.hidden = true;
@@ -460,6 +472,8 @@ function renderNotes() {
         ". " : "") +
       "Source revision " + study.source_revision + ". Source SHA-256 " + study.source_sha256 +
       ". The ZIP includes checkpoint hashes and scenario settings."],
+    ...(study.reuse ? [["Reused runs", "The earlier runs used source revision " + study.reuse.source_revision +
+      ". Source SHA-256 " + study.reuse.source_sha256 + ". Both downloads include these runs."]] : []),
     ["Computing environment", study.runtime.gpu + " · CUDA " + study.runtime.cuda_runtime +
       " · driver " + study.driver + " · PyTorch " + study.runtime.packages.torch +
       " · MuJoCo " + study.runtime.packages.mujoco + (study.mps ? " · NVIDIA MPS" : "")]
