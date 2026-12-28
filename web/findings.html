@@ -6,7 +6,7 @@
   <title>Findings · SwarmBots results</title>
   <link rel="canonical" href="https://results.swarmbots.dev/findings.html">
   <link rel="icon" href="swarmbots.svg" type="image/svg+xml">
-  <meta name="description" content="Findings from SwarmBots experiments on policy choice, discounting, encoder sharing, isolation penalties and transfer to larger swarms.">
+  <meta name="description" content="Findings from SwarmBots experiments on policy choice, discounting, isolation penalties and transfer to larger swarms.">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="findings.css">
 </head>
@@ -54,35 +54,28 @@
         </div>
       </section>
 
-      <!-- finding: wall-methods wall-shared -->
-      <section id="encoders" aria-labelledby="encoders-title">
-        <div>
-          <div class="finding-meta">$latest</div>
-          <h2 id="encoders-title">Did sharing the encoder help on PO Wall Medium?</h2>
-          <p>Sharing an encoder allows the critic’s training signal to shape the actor’s representation. After 100M steps, <strong>MAPPO, MAT-IND and MAT-QCX recorded no successes with either shared or separate encoders</strong> in deterministic or stochastic evaluation.</p>
-          <p class="note">The 5M comparison also changed the MAT-QCX decoder depth. The 2.5M shared-encoder pilot had the same outcome with one seed per method.</p>
-          <div class="sources"><a href="index.html#wall-methods">PO Wall methods</a><a href="index.html#wall-shared">Shared encoders</a><a href="index.html#wall-shared/pilot">2.5M pilot</a></div>
-        </div>
-        <aside>
-          <h3>Why revisit PO Wall?</h3>
-          <p>In the master’s thesis, MAT-IND averaged $thesis_rate <em>training</em> success over five runs. The mini evaluation recorded no training successes for MAT-IND on this task. Changes to the simulator, rewards and model architecture limit direct comparisons.</p>
-          <div class="sources"><a href="index.html#thesis">Thesis results</a><a href="index.html#thesis/protocol">Protocol changes</a></div>
-        </aside>
-      </section>
-
-      <!-- finding: isolation -->
+      <!-- finding: isolation wall-methods wall-shared -->
       <section id="isolation" aria-labelledby="isolation-title">
         <div>
           <div class="finding-meta">$latest $progress</div>
           <h2 id="isolation-title">Did penalising isolated robots help?</h2>
-          <p>The master’s thesis penalised robots without a connection. A follow-up tested several weights for this penalty on PO Wall Medium. <strong>At −0.003, shared-encoder MAT-IND succeeded in about a third of episodes</strong> at both model sizes. The published controls recorded no successes.</p>
-          <p class="note">All policies trained for 40M steps. Evaluation excluded the penalty.</p>
+          <p>With an isolation penalty weight of −0.003 during training, <strong>shared-encoder MAT-IND completed PO Wall Medium in about a third of episodes</strong> at both model sizes. The control runs without the penalty recorded no successes.</p>
+          <p class="note">The table covers shared encoders only. Training lasted 40M steps. Evaluation excluded the penalty.</p>
           <div class="sources"><a href="index.html#isolation">Isolation penalty</a></div>
         </div>
         <table aria-label="Shared-encoder MAT-IND on PO Wall Medium after 40M steps">
           <thead><tr><th scope="col">Training weight</th><th scope="col">2.5M</th><th scope="col">5M</th></tr></thead>
           <tbody>$isolation_rows</tbody>
         </table>
+        <details>
+          <summary>Earlier PO Wall experiments</summary>
+          <div id="encoders">
+            <p>Earlier studies trained MAPPO, MAT-IND and MAT-QCX for 100M steps without an isolation penalty. At 5M, all three methods recorded zero successes with both shared and separate encoders. These results leave the effect of sharing unresolved. The 2.5M shared-encoder pilot also recorded zero successes with one seed per method.</p>
+            <div class="sources"><a href="index.html#wall-methods">PO Wall methods</a><a href="index.html#wall-shared">Shared encoders (archived)</a><a href="index.html#wall-shared/pilot">2.5M pilot</a></div>
+            <p>The master’s thesis used an isolation penalty and reported $thesis_rate mean <em>training</em> success for MAT-IND over five runs. Changes to the simulator, rewards and model architecture limit direct comparisons with the later evaluations.</p>
+            <div class="sources"><a href="index.html#thesis">Thesis results</a><a href="index.html#thesis/protocol">Protocol changes</a></div>
+          </div>
+        </details>
       </section>
 
       <!-- finding: transfer -->

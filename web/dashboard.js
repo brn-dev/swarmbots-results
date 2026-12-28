@@ -80,7 +80,7 @@ function renderHistory() {
   $("reviewed").textContent = "Reviewed " + utcDate.format(new Date(reviewed_on));
 }
 
-const newestFirstStudies = [...studies].sort((a, b) =>
+const newestFirstStudies = studies.filter(s => !s.archived).sort((a, b) =>
   b.first_date.localeCompare(a.first_date) || b.last_date.localeCompare(a.last_date));
 
 function initStudyNavigation() {
@@ -179,6 +179,13 @@ function showPage() {
     progress.max = study.planned;
     progress.value = study.completed;
     $("progress-count").textContent = study.completed + " of " + study.planned + " runs complete";
+  }
+  $("study-status").textContent = study.archived ? "Archived study" : "Preliminary results";
+  const followUp = studies.find(s => s.key === study.follow_up);
+  $("follow-up").hidden = !followUp;
+  if (followUp) {
+    $("follow-up").href = "#" + followUp.key;
+    $("follow-up").textContent = "Follow-up · " + followUp.name + " →";
   }
   $("title").textContent = study.title;
   $("subtitle").textContent = study.description;

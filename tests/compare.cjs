@@ -65,7 +65,17 @@ async function checkWallStudies(page) {
   await page.locator('#mode [data-value="stochastic"]').click();
   assert.match(await cell.textContent(), /^27\.14%/);
   await page.locator('#mode [data-value="deterministic"]').click();
-  await open("wall-shared");
+  assert.equal(await page.locator('#study-list a[href="#wall-shared"]').count(), 0);
+  await page.locator('header a[href="index.html#timeline"]').click();
+  const archived = page.locator("#events article").filter({
+    has:page.getByRole("heading", {name:"Shared encoders", exact:true})
+  });
+  assert.match(await archived.innerText(), /Archived study · 12 runs/);
+  await archived.locator('a[href="#wall-shared"]').click();
+  await page.locator('#cohorts a[aria-current][href="#wall-shared"]').waitFor();
+  assert.equal(await page.locator("#study-status").textContent(), "Archived study");
+  assert.equal(await page.locator("#csv").getAttribute("href"), "wall-shared.csv");
+  assert.equal(await page.locator("#raw").getAttribute("href"), "wall-shared.zip");
   assert(await page.locator("#training-metric").isHidden());
   assert.match(await page.locator("#runs").innerText(), /^9 runs/);
   assert.match(await page.locator("#provenance").innerText(), /24.*26 Dec 2026/);
@@ -78,6 +88,12 @@ async function checkWallStudies(page) {
   assert.equal(await page.locator("#scores .seed-value").count(), 0);
   assert.doesNotMatch(await page.locator("#training").innerText(), /±|NaN|undefined/);
   assert.match(await page.locator("#hint").innerText(), /seed 42/);
+  await page.locator("#follow-up").click();
+  await page.locator('#study-list a[aria-current][href="#isolation"]').waitFor();
+  assert(await page.locator("#follow-up").isHidden());
+  assert.equal(await page.locator("#study-status").textContent(), "Preliminary results");
+  await page.goBack();
+  await page.locator('#cohorts a[aria-current][href="#wall-shared/pilot"]').waitFor();
   await page.locator("#compare-selected").click();
   const record = page.locator("#records p a").first();
   await record.waitFor({state:"attached"});
@@ -129,7 +145,10 @@ async function checkNavigation(page) {
   assert.deepEqual(await page.locator("#discount .rate").allTextContents(), ["3.05%", "88.46%"]);
   assert.deepEqual(await page.locator("#transfer .rate").allTextContents(),
     ["97.01%", "99.28%", "86.72%", "89.39%", "86.85%", "92.71%"]);
-  await page.locator('#encoders a[href="index.html#wall-shared/pilot"]').click();
+  const pilot = page.locator('#encoders a[href="index.html#wall-shared/pilot"]');
+  assert(await pilot.isHidden());
+  await page.locator("#isolation summary").click();
+  await pilot.click();
   await page.locator('#cohorts a[aria-current][href="#wall-shared/pilot"]').waitFor();
   await checkSection("Experiments");
   await nav.getByText("Findings", {exact:true}).click();

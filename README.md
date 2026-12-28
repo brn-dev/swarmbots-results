@@ -2,19 +2,24 @@
 
 [Explore the results](https://results.swarmbots.dev/) or download the data below. The [SwarmBots repository](https://github.com/brn-dev/swarmbots) contains the environments, learning algorithms and [evaluation protocol](https://docs.swarmbots.dev/benchmark-protocol/).
 
-The alpha studies target 100 million environment steps per training run, except for the 40 million-step isolation study. Most configurations use seeds 42, 43 and 44. Three seeds give a first indication of variability. The 2.5M shared-encoder pilot uses only seed 42.
+The alpha studies target 100 million environment steps per training run, except for the 40 million-step isolation study. Most configurations use seeds 42, 43 and 44. Three seeds give a first indication of variability.
 
 | Study | Dates (UTC) | Design | Policies | Scores | Data |
 | --- | --- | --- | ---: | --- | --- |
 | [Isolation penalty](https://results.swarmbots.dev/#isolation) | 27 Dec 2026 – ongoing | PO Wall Medium, 2 encoder settings × 2 sizes × 4 penalty weights | 16 of 48 as of 28 Dec | [CSV](data/isolation.csv) | [ZIP](data/isolation.zip) |
-| [Shared encoders](https://results.swarmbots.dev/#wall-shared) | 24–26 Dec 2026 | PO Wall Medium, 3 methods at 5M, γ = 0.99 | 9 | [CSV](data/wall-shared.csv) | [ZIP](data/wall-shared.zip) |
-| [Shared encoders · pilot](https://results.swarmbots.dev/#wall-shared/pilot) | 26–27 Dec 2026 | Same 3 methods at 2.5M, seed 42 only | 3 | [CSV](data/wall-shared.csv) | [ZIP](data/wall-shared.zip) |
 | [PO Wall methods](https://results.swarmbots.dev/#wall-methods) | 20–24 Dec 2026 | 8 methods on PO Wall Medium, γ = 0.99 | 21 new + 3 reused | [CSV](data/wall-methods.csv) | [ZIP](https://results.swarmbots.dev/wall-methods.zip) |
 | [Zero-shot transfer](https://results.swarmbots.dev/#transfer) | 19 Dec 2026 | PO Wall Medium and FindOpening, 2–10 robots, two action modes | 6 from the mini evaluation | [CSV](data/transfer.csv) | [ZIP](data/transfer.zip) |
 | [Discount study](https://results.swarmbots.dev/#discount) | 17–19 Dec 2026 | TMASAC on PO Wall Medium, γ = 0.99 or 0.995 | 6 | [CSV](data/discount.csv) | [ZIP](data/discount.zip) |
 | [Mini eval](https://results.swarmbots.dev/#mini) | 24 Nov – 17 Dec 2026 | 8 methods × 4 tasks, γ = 0.995 | 96 | [CSV](data/mini.csv) | [ZIP](data/mini.zip) |
 
-The shared-encoder study and its pilot share one download. Filter by `model_scale` to separate them. The 5M-2L and 2.5M presets allocate an additional 1M and 0.75M parameters to next-observation prediction, respectively. The pilot alone cannot establish a model size effect.
+<details>
+<summary>Archived study · Shared encoders on PO Wall Medium (24–27 Dec 2026)</summary>
+
+The [5M study](https://results.swarmbots.dev/#wall-shared) covered three methods with three seeds each. The [2.5M pilot](https://results.swarmbots.dev/#wall-shared/pilot) used only seed 42 for each method. All 12 policies trained without an isolation penalty and recorded zero successes. The [isolation study](https://results.swarmbots.dev/#isolation) compares encoder settings at each penalty weight.
+
+The [CSV](data/wall-shared.csv) and [ZIP](data/wall-shared.zip) contain both groups. Filter by `model_scale` to separate them. The 5M-2L and 2.5M presets allocate an additional 1M and 0.75M parameters to next-observation prediction, respectively.
+
+</details>
 
 ## Findings
 
@@ -156,5 +161,7 @@ The same build writes [timeline.json](https://results.swarmbots.dev/timeline.jso
 Each study has a `study` key. Alpha studies use their first training date or, for re-evaluations, their first evaluation date. Completed studies include an inclusive `end_date`. The thesis uses its archive release date for both dates. Ongoing studies omit `end_date` and include `ongoing: true`, `updated_on` (the latest completed run’s UTC date), `completed` and `planned` run counts.
 
 Releases include the `release` version and development milestones include the `commit` hash. Changes with a `released_in` version link to the corresponding release notes. By default, the feed features studies and releases. Set `featured` to `true` or `false` on an entry in `studies.json` or `changes.json` to override that choice. The complete timeline always includes every event.
+
+To archive a study, set `"archived": true` in `studies.json` to remove its experiment tab and `"featured": false` to omit it from homepage highlights. The timeline, direct links, downloads and Compare runs remain available. The optional `follow_up` field links to another study by key.
 
 The [Pages workflow](.github/workflows/pages.yml) validates pull requests and deploys the site on pushes to `main`. Select **GitHub Actions** as the source in [Pages settings](https://github.com/brn-dev/swarmbots-results/settings/pages).

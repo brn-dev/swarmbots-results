@@ -18,6 +18,8 @@ function eventCard(event) {
     detail = experiment.description;
     if (experiment.archive_date) {
       label = "Historical study · Archive release";
+    } else if (experiment.archived) {
+      label = "Archived study · " + experiment.completed + " runs";
     } else {
       const models = experiment.seeds.length * Object.keys(experiment.tasks).length;
       label = experiment.transfer ? "Study · " + models + " checkpoints re-evaluated" :
