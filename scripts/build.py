@@ -163,13 +163,12 @@ def comparison_notes(history: Record, revision: str, tasks: set[str], completed:
     return {"reviewed_on": history["reviewed_on"], "reference": history["reference"], "changes": changes}
 
 
-def publish_archive(path: Path, config: Record) -> set[str]:
+def study_archive(path: Path, config: Record) -> tuple[Path | io.BytesIO, set[str]]:
     """Include referenced records in the download while keeping one tracked copy per run."""
-    target = SITE / path.name
-    shutil.copyfile(path, target)
     reuse = config.get("reuse")
     if not reuse:
-        return set()
+        return path, set()
+    target = io.BytesIO(path.read_bytes())
     origin = reuse["study"]
     require(bool(re.fullmatch(r"[a-z0-9-]+", origin)) and origin != config["key"], "Invalid source study")
     rows = [r for r in config["rows"] if r[1] == reuse["variant"] and r[3] == reuse["gamma"]]
@@ -188,7 +187,7 @@ def publish_archive(path: Path, config: Record) -> set[str]:
             out.writestr(entry, raw)
             imported.add(entry.filename)
     require(len(imported) == len(config["seeds"]) * len(config["tasks"]), "Incomplete referenced method")
-    return imported
+    return target, imported
 
 
 def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Catalogue) -> Record:
@@ -222,9 +221,9 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
     tasks: Record = {}
     seen = set()
     starts, ends = [], []
-    imported = publish_archive(path, config)
+    records, imported = study_archive(path, config)
     reuse = dict(config.get("reuse", {}))
-    with zipfile.ZipFile(SITE / path.name) as archive:
+    with zipfile.ZipFile(records) as archive:
         for entry in sorted(archive.infolist(), key=lambda e: e.filename):
             require(entry.filename not in seen, "Duplicate run")
             seen.add(entry.filename)
@@ -295,6 +294,10 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
         report.write_text(out.getvalue(), encoding="utf-8", newline="\n")
     require(report.read_text(encoding="utf-8") == out.getvalue(), f"Stale {report.name}, run --refresh-csv")
     shutil.copyfile(report, SITE / report.name)
+    if isinstance(records, io.BytesIO):
+        (SITE / path.name).write_bytes(records.getbuffer())
+    else:
+        shutil.copyfile(records, SITE / path.name)
     return {
         **config,
         **common,

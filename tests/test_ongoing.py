@@ -93,7 +93,9 @@ class IsolationPublicationTests(unittest.TestCase):
                     self.assertEqual(int(r["episodes"]), 1280)
 
     def test_undeclared_weights_or_penalised_evaluation_fail(self) -> None:
-        for change in ({"values": [0]}, {"evaluation": -0.003}):
-            config = dict(self.config, sweep={**self.config["sweep"], **change})
-            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "condition|override"):
-                build.read_study(config, self.history, False, Catalogue())
+        with TemporaryDirectory() as output, patch.object(build, "SITE", Path(output)):
+            for change in ({"values": [0]}, {"evaluation": -0.003}):
+                config = dict(self.config, sweep={**self.config["sweep"], **change})
+                with self.subTest(change=change), self.assertRaisesRegex(ValueError, "condition|override"):
+                    build.read_study(config, self.history, False, Catalogue())
+            self.assertFalse((build.SITE / "isolation.zip").exists())
