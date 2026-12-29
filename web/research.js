@@ -48,7 +48,7 @@ function showKL(rows) {
         '<td>' + (large / small).toFixed(2) + '×</td></tr>';
     }).join("");
     $("kl-caption").textContent = (index === 0 ? "Mean across three seeds" : "Seed " + buttons[index].textContent) +
-      " · First optimizer step of each of eight rollouts. Ratios use unrounded values.";
+      " · Each seed contributes the mean KL divergence after the first optimizer step across eight rollouts. Ratios use unrounded values.";
   }
   buttons.forEach((button, i) => button.onclick = () => display(i));
   display(0);

@@ -222,13 +222,13 @@ function showPage() {
     $("finding").querySelector("p").textContent = study.observation;
     $("compare-study").href = "compare.html#" + new URLSearchParams({task:benchmarkId(task), study:study.key});
   }
-  $("hint").textContent = "Select a score to view training curves and results by seed." +
-    (study.variant ? "" : " Method names link to current architectures.") +
+  $("hint").textContent = "Selecting a score displays the training curves and results by seed." +
+    (study.variant ? "" : " Method names link to descriptions of the current architectures.") +
     (study.architecture_note ? " " + study.architecture_note : "");
-  if (study.ongoing) $("hint").textContent = "Each setting has " + study.seeds.length +
-    " planned seeds. Select a score to inspect individual runs. Pending settings have no final scores yet.";
+  if (study.ongoing) $("hint").textContent = "The study includes " + study.seeds.length +
+    " planned training seeds per configuration. Selecting a score shows the completed runs. Pending configurations have no final scores yet.";
   if (study.pilotSelected) $("hint").textContent = "The pilot used seed " + study.seeds.join(", ") +
-    ". A single run per method cannot establish a model size effect.";
+    ". One run per method cannot establish how model size affects performance.";
   if (study.pilot) $("hint").textContent += " The CSV and ZIP include both model sizes.";
   renderNotes();
   renderMatrix();
@@ -345,9 +345,9 @@ function renderDetail() {
   picker.firstElementChild.textContent = metric ? "Training success" : "Training return";
   for (const b of picker.children) b.setAttribute("aria-pressed", (b.dataset.value === "connectivity") === connectivity);
   $("step").textContent = millions(study.window_steps) + "-step bins";
-  $("chart-note").textContent = connectivity ? "Mean percentage of robots with at least one active connection during training." :
-    study.sweep ? (metric ? "Training success includes exploration. The action mode applies only to the final evaluation." :
-      "Training returns include the isolation penalty. All final scores use penalty-free evaluation.") :
+  $("chart-note").textContent = connectivity ? "Connectivity is the mean percentage of robots with at least one active connection during training." :
+    study.sweep ? (metric ? "Training episodes include exploratory actions. The selected action mode applies only to the final evaluation." :
+      "Training returns include the isolation penalty. The final evaluation excludes it.") :
     "The curves summarize training episodes" + (wall ? " at both wall heights" : "") + ". The evaluation settings apply only to the final scores.";
   $("seeds").innerHTML =
     '<table aria-label="Final evaluation by training seed"><thead><tr><th>Training seed</th>' +
@@ -463,12 +463,12 @@ function renderNotes() {
   const models = [...new Set(study.rows.map(r => r.model))].join(", ");
   const gammas = [...new Set(study.rows.map(r => r.gamma))].join(", ");
   const setup = [
-    ["Training", "Model presets included " + models + ". Training used γ = " + gammas + ", " +
+    ["Training", "Training used " + models + " with γ = " + gammas + ", " +
       (study.seeds.length === 1 ? "seed " : "seeds ") + study.seeds.join(", ") +
       ", " + fmt(study.num_envs) + " parallel environments and a " + millions(study.total_timesteps) +
-      "-step target per run. The final batch may exceed the target. Training curves group windows by their final step and weight them by episode count. Windows ending after the target are excluded."],
-    ["Evaluation", "Evaluation used seeds 1000–1004. For each combination of final checkpoint, action mode, test case and seed, the sample included the first episode from each of 256 parallel environments. " +
-      (study.seeds.length > 1 ? "Scores are means across completed training seeds. Population standard deviations are reported for two or more seeds, in percentage points for success rates." : "The pilot reports individual checkpoint scores without a between-seed standard deviation.")],
+      "-step target per run. The final batch may exceed this target. The curves group training windows by their final step, weight each window by its episode count and exclude windows that end after the target."],
+    ["Evaluation", "The evaluation used seeds 1000–1004. For each final checkpoint, action mode, test case and evaluation seed, the sample included only the first episode from each of 256 parallel environments. " +
+      (study.seeds.length > 1 ? "Scores are means across training seeds with completed runs. For two or more seeds, the table also reports the population standard deviation, expressed in percentage points for success rates." : "The pilot used one training seed per method, so the table reports individual checkpoint scores without a standard deviation across seeds.")],
     ...Object.entries(study.tasks).filter(([id]) => study.settings[id]).map(([id, [label, _, note]]) =>
       [label + " · " + study.settings[id].maturity, note + " The episode limit was " +
       fmt(study.settings[id].episode_length) + " steps."]),

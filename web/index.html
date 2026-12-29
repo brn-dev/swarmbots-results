@@ -115,7 +115,7 @@
           <div class="section-title"><h2 id="size-title"></h2><span>Mean across 3 training seeds</span></div>
           <div class="size-key"><b class="det">Deterministic</b><b class="sto">Stochastic</b><span>Training sizes</span></div>
           <div id="size-plot" role="group" aria-label="Select number of robots"></div>
-          <p class="size-note">Results by training seed and paired outcomes are shown for the selected swarm size.</p>
+          <p class="size-note">The detail panel shows scores by training seed and paired outcomes for the selected swarm size.</p>
         </section>
         <section class="panel" id="size-detail" aria-live="polite"></section>
       </div>
@@ -140,9 +140,9 @@
       </div>
     </div>
     <div class="thesis-warning">
-      <strong>These results are not directly comparable with the alpha studies.</strong>
-      The simulator, rewards and policy architectures changed. The main thesis table reports performance during training.
-      The alpha benchmark reports separate evaluations of the final policies.
+      <strong>Thesis results are not directly comparable with results from the alpha studies.</strong>
+      The simulator, rewards and policy architectures changed between studies. The main thesis table reports performance during training.
+      The alpha benchmark evaluates each final policy separately after training.
     </div>
     <div class="controls">
       <div class="switch" id="thesis-sections" role="group" aria-label="Thesis sections">
@@ -240,10 +240,10 @@
       </section>
       <aside class="panel windows" aria-labelledby="window-title">
         <h2 id="window-title">Alpha study periods</h2>
-        <p>Dates are reported in UTC. For studies of previously trained policies, the dates refer to evaluation only.</p>
+        <p>All dates use UTC. For studies that evaluate previously trained policies, the dates cover only the evaluation period.</p>
         <div id="windows"></div>
         <h3>Date definitions</h3>
-        <p>The start date of each alpha training study is the date of its first recorded training window. The <a href="#thesis">master’s thesis</a> entry marks the release of the research archive. Release dates follow the changelog. Review dates indicate when a change was verified in the development version.</p>
+        <p>Each alpha training study begins with its first recorded training window. The <a href="#thesis">master’s thesis</a> entry marks the release of the research archive. Software release dates come from the changelog. Review dates indicate when a change was verified in the development version.</p>
       </aside>
     </div>
   </main>

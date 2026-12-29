@@ -16,17 +16,17 @@ function showTransfer() {
   $("size-tasks").innerHTML = Object.entries(study.tasks).map(([id, [label]]) =>
     '<button data-task="' + esc(id) + '">' + esc(label) + '</button>').join("");
   const notes = [
-    ["Checkpoints", "The three policies per task were trained with the " +
+    ["Checkpoints", "Each task had three policies trained with the " +
       study.model_scale + " preset, γ = " + study.gamma + " and training seeds " + study.seeds.join(", ") +
       ". Each training run comprised " + fmt(study.training_steps) + " environment steps. Policy weights and observation normalization statistics remained fixed throughout evaluation."],
-    ["Initial configurations", "Training used 50 initial configurations of four or five robots. Six configurations lacked one connection. For each swarm size, 50 seeds excluded from training (" +
-      study.population_seeds.map(fmt).join("–") + ") generated connected swarms. Robots could disconnect during an episode. For four or five robots, some initial connection patterns may also occur in the training set."],
-    ["Action selection", "Deterministic actions use the mean of the policy’s Gaussian distribution. Stochastic actions use a sample from that distribution. Both modes apply the same transformation to the resulting values."],
-    ["Paired evaluation", "Each action mode used the first episode from each of " + study.episodes_per_seed + " parallel simulations. The rollout seed was " +
+    ["Initial configurations", "Training used 50 initial configurations of four or five robots. Six of these configurations lacked one connection. For each swarm size, 50 seeds excluded from training (" +
+      study.population_seeds.map(fmt).join("–") + ") generated connected swarms for evaluation. At sizes of four or five robots, some connection patterns may also have occurred during training. Robots could disconnect during an episode."],
+    ["Action selection", "The deterministic mode uses the mean of the policy’s Gaussian distribution. The stochastic mode draws a sample from the same distribution. Both modes apply the same transformation to the resulting values."],
+    ["Paired evaluation", "For each action mode, the evaluation included only the first episode from each of " + study.episodes_per_seed + " parallel simulations. The rollout seed was " +
       fmt(study.evaluation_seed) + " and the limit was " + study.episode_length +
-      " steps per episode. Task settings and initial public observations matched across modes and training seeds. Each initial condition contributed one pair of episodes per checkpoint."],
-    ["Variation across policies", "The population standard deviation measures variation in scores across the three training seeds. All policies used a single rollout seed. The study therefore does not estimate variability across repeated samples of initial configurations or action noise."],
-    ["Relation to the thesis", "The thesis used feedforward policies on PO Wall, deterministic actions on both tasks and a limit of 512 steps per episode. The follow-up study used recurrent policies on both tasks and a newer simulator. The evaluation supported up to ten robots without additional learned parameters."],
+      " steps per episode. Task settings and initial public observations matched across action modes and training seeds. For each checkpoint and initial condition, one deterministic episode and one stochastic episode formed a pair."],
+    ["Variation across policies", "The population standard deviation measures variation in scores across the three training seeds. Because all policies used a single rollout seed, the study cannot estimate how scores would vary with new samples of initial configurations or action noise."],
+    ["Relation to the thesis", "The thesis used feedforward policies on PO Wall. Both tasks used deterministic actions and a limit of 512 steps per episode. The follow-up study used a newer simulator and recurrent policies on both tasks. These policies controlled up to ten robots without additional learned parameters."],
     ["Evaluation hardware", study.runtime.gpu + " · CUDA " + study.runtime.cuda_runtime +
       " · PyTorch " + study.runtime.packages.torch + " · MuJoCo " + study.runtime.packages.mujoco],
   ];
@@ -51,13 +51,13 @@ function renderTransfer() {
   });
   $("size-table").innerHTML =
     '<h2>' + esc(study.tasks[task][0]) + ' · ' + transferMetric() + '</h2>' +
-    '<p class="size-note">Values are means ± population SD across training seeds. Change is the stochastic score minus the deterministic score' +
+    '<p class="size-note">Scores are means ± population SD across training seeds. The change is the stochastic score minus the deterministic score' +
     (metric ? ' in percentage points (pp)' : '') + '. An asterisk denotes a swarm size used in training.</p>' +
     '<div class="scroll" tabindex="0"><table><thead><tr><th scope="col">Robots</th><th scope="col">Deterministic</th>' +
     '<th scope="col">Stochastic</th><th scope="col">Change</th><th scope="col">Only deterministic<br>succeeded</th>' +
     '<th scope="col">Only stochastic<br>succeeded</th></tr></thead><tbody>' + rows.join("") + '</tbody></table></div>' +
     '<p class="size-note">Each row covers ' +
-    fmt(study.seeds.length * study.episodes_per_seed) + ' matched pairs.</p>';
+    fmt(study.seeds.length * study.episodes_per_seed) + ' matched pairs of episodes. The final two columns count pairs in which only one action mode succeeded.</p>';
   drawTransferPlot();
 }
 

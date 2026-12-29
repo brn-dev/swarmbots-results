@@ -14,10 +14,10 @@
       "released_in": "0.1.0a5",
       "date": "2026-12-15",
       "evidence": "Training snapshot",
-      "context": "Both conditions in the discount study used this input. The policies from the mini evaluation were trained without it.",
+      "context": "The discount study included this input at both discount factors. The mini evaluation omitted it.",
       "title": "Additional critic observation for wall tasks",
       "tasks": ["SwarmBots-WallMixed-v0", "SwarmBots-POWallMedium-v0", "SwarmBots-POWallHard-v0", "SwarmBots-WallMedium-v0", "SwarmBots-WallHard-v0"],
-      "detail": "A binary indicator records whether each robot has crossed the centre of the wall and is no longer eligible for the climb reward. The additional input changes the critic’s input dimension and affects checkpoint compatibility. Actor observations and scoring are unchanged."
+      "detail": "A binary indicator records whether each robot has crossed the centre of the wall. Once a robot crosses, it is no longer eligible for the climb reward. The indicator increases the input dimension of the critic, which affects checkpoint compatibility. Actor observations and scoring remain unchanged."
     },
     {
       "id": "gamma-099",
@@ -26,7 +26,7 @@
       "evidence": "Development review",
       "context": "The discount study specified γ separately for each condition. The new default matches the γ = 0.99 condition.",
       "title": "Default γ 0.995 → 0.99",
-      "detail": "The discount factor affects training and, when enabled, reward normalization. Reproduction of earlier runs requires the original value of γ. Previously recorded episode returns and success rates are unchanged."
+      "detail": "The discount factor affects training and, when enabled, reward normalization. Reproducing earlier runs requires the original value of γ. The change leaves previously recorded episode returns and success rates unchanged."
     }
   ],
   "milestones": [
@@ -34,19 +34,19 @@
       "date": "2026-09-26",
       "release": "0.1.0a1",
       "title": "Initial SwarmBots release",
-      "detail": "The first alpha release introduced registered tasks, baseline policies and a common evaluation protocol. Only the first episode from each parallel environment contributes to the sample, avoiding overrepresentation of shorter episodes."
+      "detail": "The first alpha release introduced registered tasks, baseline policies and a common evaluation protocol. To avoid overrepresenting short episodes, the protocol counts only the first episode from each parallel environment."
     },
     {
       "date": "2026-10-04",
       "release": "0.1.0a2",
       "title": "PO Wall Hard and task maturity labels",
-      "detail": "The addition of PO Wall Hard, with a 40 cm wall, increased the number of tasks to 15. Alpha and beta labels indicate the extent of testing for each scenario."
+      "detail": "PO Wall Hard introduced a 40 cm wall and brought the number of tasks to 15. The alpha and beta labels indicate how extensively each scenario has been tested."
     },
     {
       "date": "2026-10-05",
       "release": "0.1.0a3",
       "title": "Baseline methods documented",
-      "detail": "The reference guide linked the learning algorithms to their papers and the TMASAC implementation to the SwarmBots thesis."
+      "detail": "The reference guide linked each learning algorithm to its source paper and the TMASAC implementation to the SwarmBots thesis."
     },
     {
       "date": "2026-10-05",
@@ -58,7 +58,7 @@
       "date": "2026-10-16",
       "commit": "cc18d7eba2ed046e73f5b163cd59da2b2cb6f6dd",
       "title": "Encoder depth at the 5M parameter budget",
-      "detail": "The 5M preset specifies a two-layer encoder by default. A three-layer variant uses the same target parameter budget."
+      "detail": "The 5M preset uses a two-layer encoder by default. A three-layer variant has the same target parameter budget."
     },
     {
       "date": "2026-11-04",
@@ -70,7 +70,7 @@
       "date": "2026-11-14",
       "commit": "6e9ead449713fdc359f520bf7c2953175ffb8ae0",
       "title": "Single-payload delivery and staggered episode endings",
-      "detail": "PayloadGoal introduced a single payload and a single target. The initial episode limits were also staggered deterministically across parallel training environments."
+      "detail": "PayloadGoal requires the swarm to move one payload to one target. The training procedure also began staggering the first episode limits across parallel environments according to a deterministic schedule."
     },
     {
       "date": "2026-11-21",
@@ -82,19 +82,19 @@
       "date": "2026-11-23",
       "commit": "8815ec947489f8cb073fd0390ac432630a44b9bc",
       "title": "Variable wall height in WallMixed",
-      "detail": "Training sampled wall heights of 30 and 40 cm with equal probability. The policy observed the height. Evaluation measured performance separately at each height."
+      "detail": "During training, the wall was equally likely to be 30 or 40 cm high. The policy observed the wall height, and the evaluation measured performance separately at each height."
     },
     {
       "date": "2026-12-09",
       "release": "0.1.0a4",
       "title": "Variable wall heights and single-payload tasks",
-      "detail": "The release added WallMixed, PayloadGoal and PayloadGoalSequence and revised the settling procedure at reset and the wall rewards. The mini evaluation retained its original source snapshot, which already included these simulator and training changes."
+      "detail": "This release added WallMixed, PayloadGoal and PayloadGoalSequence. It also revised the wall rewards and the settling procedure at reset. The mini evaluation retained its original source snapshot, which already included these changes."
     },
     {
       "date": "2026-12-20",
       "release": "0.1.0a5",
       "title": "Shared encoders and a second MAT-QCX decoder block",
-      "detail": "MAPPO, MAT-IND and MAT-QCX gained optional shared encoders. Fixed-size feed-forward MAT-QCX now uses two decoder blocks. This release also sets the default discount to 0.99 and adds the climb indicator to the critic on wall tasks with climb rewards."
+      "detail": "This release introduced optional shared encoders for MAPPO, MAT-IND and MAT-QCX. It added a second decoder block to fixed-size feedforward MAT-QCX and set the default discount factor to 0.99. On wall tasks with climb rewards, the critic also gained access to the climb indicator."
     }
   ]
 }

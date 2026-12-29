@@ -99,7 +99,7 @@
     }).join("");
     $("references").hidden = !historical.length;
     $("references").innerHTML = `<details><summary>Thesis reference curves</summary>
-      <p>Historical training means only. Individual runs are unavailable.</p>${historical.map(r =>
+      <p>The thesis data include the mean and standard deviation across runs. Individual training curves are unavailable.</p>${historical.map(r =>
         `<div class="method-row"><label><input type="checkbox" value="${esc(r.method)}"> ${esc(r.method)}</label>
           ${thesisMethodLink(r.method, true)}<small>n = ${r.n}</small></div>`
       ).join("")}</details>`;
@@ -254,13 +254,13 @@
     const caption = [];
     if (loaded.length) {
       caption.push(bins + "-step training bins" + ($("smooth").value === "1" ?
-        "." : `, trailing mean over up to ${$("smooth").value} bins per seed.`));
+        "." : `. Each point uses a trailing mean of up to ${$("smooth").value} bins per seed.`));
     }
     if (!metric && loaded.some(([r]) => penalty(r) !== undefined)) {
       caption.push("Training returns include the isolation penalty at the weight shown for each run.");
     }
-    if (references.size) caption.push("Thesis curves use the published moving averages at 1M-step intervals.");
-    if ($("band").checked) caption.push("Shading shows ±1 population SD across seeds.");
+    if (references.size) caption.push("Thesis curves show the published moving averages at 1M-step intervals.");
+    if ($("band").checked) caption.push("Shading shows ±1 population SD across training seeds or thesis runs.");
     $("caption").textContent = caption.join(" ");
     const ok = window.comparisonPlot.draw($("plot"), {
       series,percent:Boolean(metric),showSeeds:$("individual").checked,showBand:$("band").checked,
@@ -288,7 +288,7 @@
     $("test-case").innerHTML = options(items);
     $("test-case").hidden = items.length < 2;
     if (!items.some(([k]) => k === testCase)) {
-      if (testCase) notify("The requested evaluation is unavailable for these runs. Showing the default evaluation.");
+      if (testCase) notify("The requested evaluation is unavailable for these runs. The table shows the default evaluation.");
       testCase = cases.includes("pooled") ? "pooled" : cases[0];
     }
     $("test-case").value = testCase;
@@ -313,7 +313,7 @@
     const episodes = testCase.startsWith("size-") ? 512 : testCase === "pooled" ?
       Object.keys(current[0].cases).length * 1280 : 1280;
     const pilotSeeds = unique(current.filter(r => r.pilot).map(r => r.seed));
-    $("score-note").textContent = `${fmt(episodes)} episodes per policy and action mode. Mean ± SD across selected training seeds` +
+    $("score-note").textContent = `Each evaluation covers ${fmt(episodes)} episodes per policy and action mode. Scores are means across selected training seeds, with population SD for two or more seeds` +
       (metric ? " (SD in percentage points)." : ".") +
       (pilotSeeds.length === 1 ? ` Pilot scores use only training seed ${pilotSeeds[0]}.` : "") +
       (testCase === "default" && current.some(r => r.cases.default?.[isolationField] === 0) ?
@@ -373,12 +373,12 @@
   function warnings() {
     const reasons = [];
     const diff = field => unique(loaded.map(g => JSON.stringify(g[0][field]))).length > 1;
-    if (references.size) reasons.push('The <a href="index.html#thesis/protocol">thesis</a> used different physics, reward terms and training statistics. Historical curves are shown for context only.');
-    if (diff("wall_climb_flag")) reasons.push("Only some critics received the wall climb indicator. A comparison across these studies cannot isolate the effect of γ.");
-    else if (diff("source_sha256")) reasons.push("The selected runs used different source snapshots. Review the configuration differences before comparing scores.");
-    if (diff("total_timesteps")) reasons.push("Training budgets differ. Final scores use the last checkpoint of each run.");
+    if (references.size) reasons.push('The <a href="index.html#thesis/protocol">thesis</a> used different physics, reward terms and training statistics. Its curves provide historical context only.');
+    if (diff("wall_climb_flag")) reasons.push("Only some critics received the wall climb indicator, so this comparison cannot isolate the effect of γ.");
+    else if (diff("source_sha256")) reasons.push("The selected runs used different source snapshots. The configuration table lists the recorded differences.");
+    if (diff("total_timesteps")) reasons.push("The runs had different training budgets. Final scores refer to each run’s last checkpoint.");
     if (diff("episode_length") || (diff("scenario_overrides") && !loaded.every(([r]) => penalty(r) !== undefined))) {
-      reasons.push("Task settings differ. Training returns may use different reward scales.");
+      reasons.push("Differences in task settings may affect the scale of training returns.");
     }
     $("warning").hidden = !reasons.length;
     $("warning").innerHTML = reasons.join(" ");
@@ -485,7 +485,7 @@
     $("collapse").textContent = open ? "Hide list" : "Select runs";
   }
 
-  $("intro").textContent = `${fmt(runs.length)} training runs across ${Object.keys(tasks).length} tasks. Select a configuration or individual training seeds.`;
+  $("intro").textContent = `The catalogue covers ${fmt(runs.length)} training runs across ${Object.keys(tasks).length} tasks. Each comparison groups runs by configuration within a single task.`;
   $("scenario").innerHTML = options(Object.entries(tasks));
   $("scenario").onchange = e => {
     setTask(e.target.value);

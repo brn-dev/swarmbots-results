@@ -19,15 +19,15 @@
         <h1>Findings</h1>
       </div>
     </div>
-    <p class="intro">Dates refer to the latest result in each section. Tables show mean success rates in final evaluations with deterministic actions and three training seeds unless otherwise noted.</p>
+    <p class="intro">Unless indicated otherwise, the tables report final success rates for deterministic actions, averaged across three training seeds. Each section gives the date of the most recent result it covers.</p>
 
     <div class="panel">
       <!-- finding: mini -->
       <section id="tasks" aria-labelledby="tasks-title">
         <div>
           <div class="finding-meta">$latest</div>
-          <h2 id="tasks-title">Which policies performed best on each task?</h2>
-          <p>Among eight methods, <strong>recurrent TMASAC (sLSTM) had the highest mean success rate on both wall tasks and FindOpening.</strong> MAPPO performed best on the payload sequence, where the swarm started in a fixed orientation and had to push a payload to three goals in order.</p>
+          <h2 id="tasks-title">Which policies had the highest success rates?</h2>
+          <p>Of the eight methods in the mini evaluation, <strong>recurrent TMASAC with sLSTM had the highest mean success rate on WallMixed, PO Wall Medium and FindOpening.</strong> MAPPO had the highest rate on the payload sequence, where the swarm started in a fixed orientation and had to push a single payload to three targets in order.</p>
           <div class="sources"><a href="index.html#mini">Mini evaluation</a></div>
         </div>
         <table aria-label="Mini evaluation, selected methods">
@@ -40,9 +40,9 @@
       <section id="discount" aria-labelledby="discount-title">
         <div>
           <div class="finding-meta">$latest</div>
-          <h2 id="discount-title">How sensitive was TMASAC to the discount factor?</h2>
-          <p>On PO Wall Medium, feedforward TMASAC achieved $feedforward in the mini evaluation, compared with $with_memory for recurrent TMASAC. In a follow-up, <strong>reducing γ from 0.995 to 0.99 improved feedforward TMASAC’s success rate for all three seeds.</strong></p>
-          <p class="note">Both discount settings used the same additional critic input indicating whether a robot had crossed the wall’s centre. The mini evaluation omitted this input.</p>
+          <h2 id="discount-title">How did the discount factor affect feedforward TMASAC?</h2>
+          <p>In the mini evaluation, the mean success rate on PO Wall Medium was $feedforward for feedforward TMASAC and $with_memory for recurrent TMASAC. A follow-up study compared two discount factors for the feedforward policy. <strong>Success rates were higher at γ = 0.99 than at γ = 0.995 for all three training seeds.</strong></p>
+          <p class="note">In both conditions, the critic received an additional input indicating whether each robot had crossed the centre of the wall. The mini evaluation omitted this input, so comparisons between studies cannot isolate the effect of γ.</p>
           <div class="sources"><a href="index.html#discount">Discount study</a><a href="index.html#wall-methods">PO Wall methods</a></div>
         </div>
         <div>
@@ -50,7 +50,7 @@
             <thead><tr><th scope="col">Discount γ</th><th scope="col">Range across seeds</th><th scope="col">Mean</th></tr></thead>
             <tbody>$discount_rows</tbody>
           </table>
-          <p class="note">The PO Wall methods study reused the three runs at γ = 0.99. Recurrent TMASAC averaged $recurrent in that study.</p>
+          <p class="note">The PO Wall methods study reused the three runs at γ = 0.99. In that study, recurrent TMASAC had a mean success rate of $recurrent.</p>
         </div>
       </section>
 
@@ -58,9 +58,9 @@
       <section id="isolation" aria-labelledby="isolation-title">
         <div>
           <div class="finding-meta">$latest $progress</div>
-          <h2 id="isolation-title">Did penalising isolated robots help?</h2>
-          <p>With an isolation penalty weight of −0.003 during training, <strong>shared-encoder MAT-IND completed PO Wall Medium in about a third of episodes</strong> at both model sizes. The control runs without the penalty recorded no successes.</p>
-          <p class="note">The table covers shared encoders only. Training lasted 40M steps. Evaluation excluded the penalty.</p>
+          <h2 id="isolation-title">How did the isolation penalty affect success rates?</h2>
+          <p>With an isolation penalty weight of −0.003 during training, <strong>MAT-IND with a shared encoder completed PO Wall Medium in about a third of evaluation episodes</strong> at both model sizes. The completed control runs without the penalty recorded no successes.</p>
+          <p class="note">The table covers only policies with shared encoders after 40M training steps. All evaluations excluded the penalty.</p>
           <div class="sources"><a href="index.html#isolation">Isolation penalty</a></div>
         </div>
         <table aria-label="Shared-encoder MAT-IND on PO Wall Medium after 40M steps">
@@ -70,9 +70,9 @@
         <details>
           <summary>Earlier PO Wall experiments</summary>
           <div id="encoders">
-            <p>Earlier studies trained MAPPO, MAT-IND and MAT-QCX for 100M steps without an isolation penalty. At 5M, all three methods recorded zero successes with both shared and separate encoders. These results leave the effect of sharing unresolved. The 2.5M shared-encoder pilot also recorded zero successes with one seed per method.</p>
+            <p>Earlier studies trained MAPPO, MAT-IND and MAT-QCX for 100M steps without an isolation penalty. At the 5M model size, none of the three methods succeeded with either shared or separate encoders. The 2.5M pilot with shared encoders also recorded no successes, with one seed per method. These results leave the effect of encoder sharing unresolved.</p>
             <div class="sources"><a href="index.html#wall-methods">PO Wall methods</a><a href="index.html#wall-shared">Shared encoders (archived)</a><a href="index.html#wall-shared/pilot">2.5M pilot</a></div>
-            <p>The master’s thesis used an isolation penalty and reported $thesis_rate mean <em>training</em> success for MAT-IND over five runs. Changes to the simulator, rewards and model architecture limit direct comparisons with the later evaluations.</p>
+            <p>The master’s thesis used an isolation penalty and reported a mean <em>training</em> success rate of $thesis_rate across five MAT-IND runs. The simulator, rewards and model architecture also changed between studies, which limits comparisons with later evaluations.</p>
             <div class="sources"><a href="index.html#thesis">Thesis results</a><a href="index.html#thesis/protocol">Protocol changes</a></div>
           </div>
         </details>
@@ -82,9 +82,9 @@
       <section id="transfer" aria-labelledby="transfer-title">
         <div>
           <div class="finding-meta">$latest</div>
-          <h2 id="transfer-title">Could policies trained with four or five robots control ten?</h2>
-          <p>With ten robots, <strong>recurrent TMASAC succeeded in over 85% of episodes on both tasks</strong> without further training. On FindOpening, sampling actions yielded a net gain of $gain successes across $trials trials. One training seed accounted for $largest_gain of them.</p>
-          <p class="note">The six policies came from the mini evaluation. Both action modes used the same connected starting configurations and a single rollout seed.</p>
+          <h2 id="transfer-title">How well did policies trained with four or five robots control ten?</h2>
+          <p>With ten robots and no further training, <strong>recurrent TMASAC achieved a mean success rate above 85% on both PO Wall Medium and FindOpening.</strong> On FindOpening, stochastic actions yielded $gain more successes than deterministic actions across $trials matched pairs of episodes. One training seed accounted for $largest_gain of the additional successes.</p>
+          <p class="note">The study reused three policies per task from the mini evaluation. Both action modes used the same initial configurations of connected robots and a single rollout seed.</p>
           <div class="sources"><a href="index.html#transfer">Swarm size and action sampling</a></div>
         </div>
         <table aria-label="TMASAC with sLSTM by swarm size and action mode">

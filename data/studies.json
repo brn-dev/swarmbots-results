@@ -4,15 +4,15 @@
     "name": "Mini eval",
     "title": "Policy comparison",
     "architecture_note": "MAT-QCX used one decoder block in this study. The current preset has two.",
-    "description": "This evaluation compares eight methods on four tasks using the 5M-2L model configuration and γ = 0.995. Each score is the mean across three training seeds.",
-    "comparison": "The study compares methods within each task at γ = 0.995. MAPPO and MAT used separate encoders. MAT-QCX used one decoder block, whereas the fixed-size preset in 0.1.0a5 uses two. The change to wall observations does not affect FindOpening or PayloadGoalSequence. Replication of the payload experiment requires the same initial orientation, observations and reward settings.",
-    "version_note": "The source snapshot specifies version 0.1.0a3. Its simulator and learning algorithms match those in release 0.1.0a4. The linked commit identifies the code used in the experiment.",
+    "description": "The mini evaluation compared eight methods on four tasks. All methods used the 5M-2L preset and a discount factor of γ = 0.995. Each score is the mean across three training seeds.",
+    "comparison": "The study compared methods within each task at γ = 0.995. MAPPO and MAT used separate actor and critic encoders. MAT-QCX used one decoder block, whereas the fixed-size preset in 0.1.0a5 uses two. The change to wall observations does not affect FindOpening or PayloadGoalSequence. Replicating the payload experiment requires the same initial orientation, observations and reward settings.",
+    "version_note": "The linked commit identifies the code used in the experiment. The source lists version 0.1.0a3, although the simulator and learning algorithms match those in release 0.1.0a4.",
     "seeds": [42, 43, 44],
     "tasks": {
-      "SwarmBots-WallMixed-v0": ["WallMixed", "Mixed heights", "Training sampled wall heights of 30 and 40 cm with equal probability. Evaluation measured performance at each height separately. The combined score assigns equal weight to both heights."],
-      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "The swarm must cross a 30 cm wall. The policy does not directly observe the wall’s position. The critic did not receive the additional climb indicator used in the discount study."],
-      "SwarmBots-FindOpening-v0": ["FindOpening", "Hidden passage", "The policy has no direct observation of the opening’s location. Success requires all robots to pass through the opening."],
-      "SwarmBots-PayloadGoalSequence-v0": ["Payload sequence", "Fixed initial orientation", "The initial orientation of the swarm was fixed. The swarm must move one payload to three targets in sequence. The payload centre must remain within 15 cm of each target for 0.5 s. The policy observes the displacement from the payload to the current target, payload velocity and a binary indicator of whether the payload is within the target radius. The approach reward uses a pseudo-Huber potential with a scale of 0.5 m. Holding the payload within the target radius accounts for half of each goal bonus."]
+      "SwarmBots-WallMixed-v0": ["WallMixed", "Mixed heights", "During training, the wall was equally likely to be 30 or 40 cm high. The evaluation measured performance separately at each height. The combined score gives both heights equal weight."],
+      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "All robots must cross a 30 cm wall without directly observing its position. The critic did not receive the additional climb indicator used in the discount study."],
+      "SwarmBots-FindOpening-v0": ["FindOpening", "Hidden passage", "All robots must pass through an opening whose location the policy does not observe directly."],
+      "SwarmBots-PayloadGoalSequence-v0": ["Payload sequence", "Fixed initial orientation", "The swarm started in a fixed orientation and had to move a single payload to three targets in sequence. At each target, the centre of the payload had to remain within 15 cm of the target for 0.5 s. The policy observed the displacement from the payload to the current target, the payload’s velocity and a binary indicator of whether the payload was within the target radius. The approach reward used a pseudo-Huber potential with a scale of 0.5 m. Holding the payload within the target radius accounted for half of each goal bonus."]
     },
     "rows": [
       ["MAPPO", "mappo__deepset_critic", "5M-2L NOP1M", 0.995],
@@ -29,11 +29,11 @@
     "key": "discount",
     "name": "Discount study",
     "title": "TMASAC discount factor",
-    "description": "The study compares γ = 0.99 and γ = 0.995 for TMASAC on PO Wall Medium. Both conditions used the 5M-2L model configuration and three training seeds.",
-    "comparison": "Both conditions included the climb indicator in the critic’s observations. The mini evaluation omitted this input. Comparisons across studies therefore cannot isolate the effect of γ. The γ = 0.99 condition matches the default at the time of review.",
+    "description": "The study compared two discount factors for feedforward TMASAC on PO Wall Medium. Training at γ = 0.99 and γ = 0.995 used the same 5M-2L preset and the same three seeds.",
+    "comparison": "Both conditions included the climb indicator in the critic’s observations. The mini evaluation omitted this input, so comparisons between studies cannot isolate the effect of γ. At the time of review, the default was γ = 0.99.",
     "seeds": [42, 43, 44],
     "tasks": {
-      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "The swarm must cross a 30 cm wall. The policy does not directly observe the wall’s position. Only the critic received the climb indicator during training. Both conditions used the same modified source snapshot."]
+      "SwarmBots-POWallMedium-v0": ["PO Wall", "Medium", "All robots must cross a 30 cm wall without directly observing its position. Only the critic received the climb indicator during training. Both conditions used the same modified source snapshot."]
     },
     "rows": [
       ["5M · γ = 0.990", "tmasac", "5M-2L NOP1M", 0.99],
@@ -45,14 +45,14 @@
     "name": "PO Wall methods",
     "title": "Eight methods on PO Wall Medium",
     "reuse": {"study": "discount", "variant": "tmasac", "gamma": 0.99},
-    "description": "Each method trained for 100M steps with γ = 0.99 and the 5M-2L preset. Only the critic received an indicator of whether each robot had crossed the centre of the wall.",
+    "description": "Each method trained for 100M steps with γ = 0.99 and the 5M-2L preset. Only the critic received the climb indicator, which recorded whether each robot had crossed the centre of the wall.",
     "architecture_note": "MAT-QCX used one decoder block. The current preset has two.",
-    "comparison": "Feedforward TMASAC used γ = 0.99 explicitly in the discount study. The other seven methods used a later snapshot that set the same value as the default. Both snapshots included the critic’s climb indicator. The mini evaluation used γ = 0.995 and omitted the indicator. The shared-encoder study also changed the MAT-QCX decoder depth, so comparisons cannot isolate the effect of encoder sharing.",
-    "version_note": "The seven methods trained in this batch used a modified 0.1.0a4 snapshot with the climb indicator and the updated discount factor.",
+    "comparison": "The feedforward TMASAC runs came from the discount study, which set γ = 0.99 explicitly. The other seven methods used a later snapshot with the same value as the default. Both snapshots included the critic’s climb indicator. The mini evaluation used γ = 0.995 and omitted the indicator. The shared-encoder study also changed the MAT-QCX decoder depth, so comparisons cannot isolate the effect of encoder sharing.",
+    "version_note": "The seven methods trained specifically for this study used a modified 0.1.0a4 snapshot with the climb indicator and the updated discount factor.",
     "modification": "Climb indicator and γ = 0.99",
     "seeds": [42, 43, 44],
     "tasks": {
-      "SwarmBots-POWallMedium-v0": ["PO Wall Medium", "30 cm wall", "All robots must cross the wall. Actors receive no wall coordinates. The training reward does not penalise robots without a connection."]
+      "SwarmBots-POWallMedium-v0": ["PO Wall Medium", "30 cm wall", "All robots must cross the wall. The actors receive no wall coordinates. Training did not penalise robots without a connection."]
     },
     "rows": [
       ["MAPPO", "mappo__deepset_critic", "5M-2L NOP1M", 0.99],
@@ -72,9 +72,9 @@
     "featured": false,
     "follow_up": "isolation",
     "title": "Shared encoders on PO Wall Medium",
-    "description": "MAPPO, MAT-Independent and MAT-QCX trained for 100M steps without an isolation penalty. None of the nine 5M policies or three 2.5M pilot policies succeeded in either evaluation mode. The same methods with separate encoders at 5M also recorded zero successes, leaving the effect of sharing unresolved.",
-    "comparison": "Each 2.5M pilot used only seed 42. A single run cannot establish a model size effect. The earlier PO Wall methods study used separate encoders and a shallower MAT-QCX decoder. The isolation study adds a training penalty and uses a shorter training budget.",
-    "protocol": "Policy, value and next-observation prediction losses update the shared encoder. Privileged observations remain exclusive to the critic. The 5M-2L and 2.5M presets allocate an additional 1M and 0.75M parameters to the predictor, respectively. Neither group used an isolation penalty.",
+    "description": "MAPPO, MAT-Independent and MAT-QCX trained for 100M steps without an isolation penalty. None of the nine 5M policies or three 2.5M pilot policies succeeded with either deterministic or stochastic actions. The same methods also recorded no successes with separate encoders at 5M, leaving the effect of encoder sharing unresolved.",
+    "comparison": "The 2.5M pilot used only seed 42 for each method. One run per method cannot establish how model size affects performance. The earlier PO Wall methods study used separate encoders and a shallower MAT-QCX decoder. The isolation study compares penalty weights over a shorter training period.",
+    "protocol": "The policy, value and next-observation prediction losses all contributed to updates of the shared encoder. Only the critic received privileged observations. The 5M-2L and 2.5M presets allocated an additional 1M and 0.75M parameters to the predictor, respectively. Neither group used an isolation penalty.",
     "seeds": [42, 43, 44],
     "pilot": {"model": "2.5M NOP0.75M", "seeds": [42]},
     "tasks": {
@@ -102,11 +102,11 @@
     "ongoing": true,
     "base_commit": "385be528eccd77bbb8cd075ab8979bc4bc1f12e5",
     "modification": "Experimental training reward and connectivity measurements",
-    "description": "The study compares shared and separate encoders in MAT-Independent. Each configuration trains for 40M steps with one of four isolation penalty weights. Evaluation omits the penalty.",
-    "comparison": "The experimental wall scenario adds a training penalty and records connectivity. The 2.5M and 5M presets allocate an additional 0.75M and 1M parameters to next-observation prediction, respectively. With separate encoders, the predictor uses critic features. With a shared encoder, it uses shared features. The 100M benchmark runs differ in training budget and source.",
+    "description": "The study compares MAT-Independent policies with shared or separate encoders for the actor and critic. Each run lasts 40M steps and uses one of four penalty weights for robots with no active connection. Evaluation excludes the penalty.",
+    "comparison": "The experimental wall scenario records connectivity and adds an optional penalty during training. The next-observation predictor uses features from the critic encoder when the encoders are separate and from the shared encoder otherwise. The 2.5M and 5M presets allocate an additional 0.75M and 1M parameters to this predictor, respectively. The 100M benchmark runs used a different source snapshot and a longer training budget.",
     "version_note": "The experiment extends SwarmBots 0.1.0a5 with an optional isolation penalty and wall diagnostics. The linked commit identifies the base version.",
-    "observation": "At −0.003, shared-encoder policies succeeded in 35.3% of deterministic evaluations at 2.5M and 31.1% at 5M. During the final 2M training steps, 83% and 76% of robots, respectively, had at least one connection on average. At 0 and −0.0015, this fraction was about 1% in the completed runs.",
-    "protocol": "At each training step, the reward includes the penalty weight multiplied by the fraction of active robots with no active connection. All evaluation weights are zero. Connectivity measures the mean fraction of robots with at least one active connection, weighted by episode length within each training interval.",
+    "observation": "With a penalty weight of −0.003, shared-encoder policies achieved mean success rates of 35.3% at 2.5M and 31.1% at 5M in deterministic evaluations. During the final 2M training steps, the mean proportion of robots with at least one active connection was 83% at 2.5M and 76% at 5M. In the completed runs with weights of 0 and −0.0015, this fraction was about 1%.",
+    "protocol": "At each training step, the reward includes the penalty weight multiplied by the fraction of active robots with no active connection. Both evaluation modes set the penalty weight to zero. Connectivity is the mean fraction of robots with at least one active connection. Episodes contribute to this mean in proportion to their length within each training interval.",
     "seeds": [42, 43, 44],
     "tasks": {
       "SwarmBots-POWallMedium-v0": ["PO Wall Medium", "30 cm wall", "All robots must cross the wall. Actors receive no wall coordinates. The critic observes whether each robot has crossed the centre of the wall."]
@@ -130,7 +130,7 @@
     "key": "transfer",
     "name": "Zero-shot transfer",
     "title": "Swarm size and action sampling",
-    "description": "The study compares deterministic and stochastic actions for six TMASAC policies with sLSTM memory from the mini evaluation. Training used four or five robots. Evaluation used two to ten robots under matched initial conditions, without further training.",
+    "description": "The study compared deterministic and stochastic actions for six TMASAC policies with sLSTM memory from the mini evaluation. Each policy trained with four or five robots and then controlled swarms of two to ten robots without further training. Both action modes used the same initial conditions.",
     "comparison": "The comparison of action modes holds task and swarm size constant. The initial configurations, episode limits and policies differ from those in the thesis experiment.",
     "tasks": {
       "SwarmBots-FindOpening-v0": ["FindOpening"],
@@ -141,7 +141,7 @@
     "key": "thesis",
     "name": "Master’s thesis",
     "title": "Master’s thesis results",
-    "description": "Historical results for PO Wall and FindOpening. The thesis used an earlier simulator and training protocol. Its scores are not directly comparable with the alpha studies.",
+    "description": "The thesis evaluated policies on PO Wall and FindOpening using an earlier simulator and training protocol. Its scores are not directly comparable with those of the alpha studies.",
     "archive_date": "2026-09-26",
     "featured": false
   }
