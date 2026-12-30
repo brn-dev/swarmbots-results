@@ -52,15 +52,25 @@ def discount_rows(study: Record) -> str:
 
 
 def isolation_rows(study: Record) -> str:
-    models = [cells(study, "mat_ind__shared", model=m) for m in ("2.5M NOP0.75M", "5M-2L NOP1M")]
-    rows = []
-    for weight in study["sweep"]["values"]:
-        runs = [model[str(weight)] for model in models]
-        if any(runs):
-            scores = "".join(score(rates(group), planned=len(study["seeds"])) for group in runs)
-            label = str(weight).replace("-", "−")
-            rows.append(f'<tr><th scope="row">{label}</th>{scores}</tr>')
-    return "".join(rows)
+    labels = {
+        "mat_ind__shared": "MAT-IND · shared encoder",
+        "mat_ind": "MAT-IND · separate encoders",
+        "tmasac": "TMASAC",
+    }
+    sections = []
+    for variant in dict.fromkeys(row["variant"] for row in study["rows"]):
+        models = [cells(study, variant, model=m) for m in ("2.5M NOP0.75M", "5M-2L NOP1M")]
+        rows = []
+        for weight in study["sweep"]["values"]:
+            runs = [model[str(weight)] for model in models]
+            if any(runs):
+                scores = "".join(score(rates(group), planned=len(study["seeds"])) for group in runs)
+                label = str(weight).replace("-", "−")
+                rows.append(f'<tr><th scope="row">{label}</th>{scores}</tr>')
+        if rows:
+            heading = f'<tr><th scope="rowgroup" colspan="3">{labels[variant]}</th></tr>'
+            sections.append(f'<tbody>{heading}{"".join(rows)}</tbody>')
+    return "".join(sections)
 
 
 def transfer_summary(study: Record) -> Record:

@@ -22,6 +22,8 @@ tr > :first-child {padding-left:0}
 tr > :not(:first-child) {text-align:right}
 thead th {color:var(--slate); padding-top:0; border-bottom:1px solid #b7cfce}
 tbody th {font-size:14px; font-weight:500}
+th[scope="rowgroup"] {color:var(--teal-dark); font-weight:600; padding-block:12px 6px}
+#isolation tbody tr:not(:first-child) > * {padding-block:6px}
 tbody tr + tr > * {border-top:1px solid #e6eeed}
 td.rate {position:relative; isolation:isolate; font-weight:600; width:30%}
 td.rate::before {content:""; position:absolute; inset:4px auto 4px 0; width:var(--rate); background:var(--tint); z-index:-1; border-radius:3px}

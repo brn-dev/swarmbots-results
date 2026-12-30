@@ -59,18 +59,20 @@
         <div>
           <div class="finding-meta">$latest $progress</div>
           <h2 id="isolation-title">How did the isolation penalty affect success rates?</h2>
-          <p>With an isolation penalty weight of −0.003 during training, <strong>MAT-IND with a shared encoder completed PO Wall Medium in about a third of evaluation episodes</strong> at both model sizes. The completed control runs without the penalty recorded no successes.</p>
-          <p class="note">The table covers only policies with shared encoders after 40M training steps. All evaluations excluded the penalty.</p>
+          <p>On PO Wall Medium, <strong>MAT-IND policies succeeded with both encoder configurations at −0.003.</strong> None succeeded at 0 or −0.0015. The penalty applied only during the 40M training steps.</p>
+          <p>At −0.003, the shared encoder preset had a higher mean success rate by 14.1 percentage points at 2.5M and 10.8 points at 5M. The presets also differ in critic architecture and the inputs to the next-observation predictor.</p>
+          <p>At −0.005, the 5M shared encoder preset reached 43.5% mean success. For separate encoders, only seed 42 is available at each size.</p>
+          <p class="note">All 24 feedforward TMASAC runs are pending.</p>
           <div class="sources"><a href="index.html#isolation">Isolation penalty</a></div>
         </div>
-        <table aria-label="Shared-encoder MAT-IND on PO Wall Medium after 40M steps">
+        <table aria-label="Deterministic success on PO Wall Medium after 40M steps by training penalty and model size">
           <thead><tr><th scope="col">Training weight</th><th scope="col">2.5M</th><th scope="col">5M</th></tr></thead>
-          <tbody>$isolation_rows</tbody>
+          $isolation_rows
         </table>
         <details>
           <summary>Earlier PO Wall experiments</summary>
           <div id="encoders">
-            <p>Earlier studies trained MAPPO, MAT-IND and MAT-QCX for 100M steps without an isolation penalty. At the 5M model size, none of the three methods succeeded with either shared or separate encoders. The 2.5M pilot with shared encoders also recorded no successes, with one seed per method. These results leave the effect of encoder sharing unresolved.</p>
+            <p>Earlier studies trained MAPPO, MAT-IND and MAT-QCX for 100M steps without an isolation penalty. At the 5M model size, none of the three methods succeeded with either shared or separate encoders. The 2.5M pilot with shared encoders also recorded no successes, with one seed per method.</p>
             <div class="sources"><a href="index.html#wall-methods">PO Wall methods</a><a href="index.html#wall-shared">Shared encoders (archived)</a><a href="index.html#wall-shared/pilot">2.5M pilot</a></div>
             <p>The master’s thesis used an isolation penalty and reported a mean <em>training</em> success rate of $thesis_rate across five MAT-IND runs. The simulator, rewards and model architecture also changed between studies, which limits comparisons with later evaluations.</p>
             <div class="sources"><a href="index.html#thesis">Thesis results</a><a href="index.html#thesis/protocol">Protocol changes</a></div>

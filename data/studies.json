@@ -97,15 +97,15 @@
   {
     "key": "isolation",
     "name": "Isolation penalty",
-    "row_heading": "Encoder · Size",
+    "row_heading": "Method · Size",
     "title": "Isolation penalty on PO Wall Medium",
     "ongoing": true,
     "base_commit": "385be528eccd77bbb8cd075ab8979bc4bc1f12e5",
     "modification": "Experimental training reward and connectivity measurements",
-    "description": "The study compares MAT-Independent policies with shared or separate encoders for the actor and critic. Each run lasts 40M steps and uses one of four penalty weights for robots with no active connection. Evaluation excludes the penalty.",
-    "comparison": "The experimental wall scenario records connectivity and adds an optional penalty during training. The next-observation predictor uses features from the critic encoder when the encoders are separate and from the shared encoder otherwise. The 2.5M and 5M presets allocate an additional 0.75M and 1M parameters to this predictor, respectively. The 100M benchmark runs used a different source snapshot and a longer training budget.",
+    "description": "The training reward includes a penalty proportional to the fraction of robots with no active connection. The study tests four weights, including zero, with MAT-Independent (MAT-IND) and feedforward TMASAC. MAT-IND uses either shared or separate actor and critic encoders. Each policy trains for 40M steps. Evaluation excludes the penalty.",
+    "comparison": "The MAT-IND presets differ in encoder sharing, critic architecture and the features used for next-observation prediction. The predictor receives features from the shared encoder or, with separate encoders, from the critic. TMASAC also uses critic features but learns from replay. The 2.5M and 5M presets allocate an additional 0.75M and 1M parameters to the predictor, respectively. The earlier 100M studies used different source snapshots and a longer training budget.",
     "version_note": "The experiment extends SwarmBots 0.1.0a5 with an optional isolation penalty and wall diagnostics. The linked commit identifies the base version.",
-    "observation": "With a penalty weight of −0.003, shared-encoder policies achieved mean success rates of 35.3% at 2.5M and 31.1% at 5M in deterministic evaluations. During the final 2M training steps, the mean proportion of robots with at least one active connection was 83% at 2.5M and 76% at 5M. In the completed runs with weights of 0 and −0.0015, this fraction was about 1%.",
+    "observation": "At −0.003, mean deterministic success was higher for MAT-IND with a shared encoder than with separate encoders at both sizes (35.3% versus 21.2% at 2.5M and 31.1% versus 20.3% at 5M). During the final 2M training steps, the mean fraction of robots with an active connection ranged from 69% to 83% across these four settings. At 0 and −0.0015, it was about 1%, and none of the MAT-IND policies succeeded in evaluation.",
     "protocol": "At each training step, the reward includes the penalty weight multiplied by the fraction of active robots with no active connection. Both evaluation modes set the penalty weight to zero. Connectivity is the mean fraction of robots with at least one active connection. Episodes contribute to this mean in proportion to their length within each training interval.",
     "seeds": [42, 43, 44],
     "tasks": {
@@ -118,12 +118,14 @@
       "values": [0, -0.0015, -0.003, -0.005],
       "evaluation": 0
     },
-    "method_labels": {"mat_ind": "MAT · Independent", "mat_ind__shared": "MAT · Independent (shared)"},
+    "method_labels": {"mat_ind": "MAT · Independent", "mat_ind__shared": "MAT · Independent (shared)", "tmasac": "TMASAC"},
     "rows": [
-      ["Shared · 2.5M", "mat_ind__shared", "2.5M NOP0.75M", 0.99],
-      ["Shared · 5M", "mat_ind__shared", "5M-2L NOP1M", 0.99],
-      ["Separate · 2.5M", "mat_ind", "2.5M NOP0.75M", 0.99],
-      ["Separate · 5M", "mat_ind", "5M-2L NOP1M", 0.99]
+      ["MAT-IND shared · 2.5M", "mat_ind__shared", "2.5M NOP0.75M", 0.99],
+      ["MAT-IND shared · 5M", "mat_ind__shared", "5M-2L NOP1M", 0.99],
+      ["MAT-IND separate · 2.5M", "mat_ind", "2.5M NOP0.75M", 0.99],
+      ["MAT-IND separate · 5M", "mat_ind", "5M-2L NOP1M", 0.99],
+      ["TMASAC · 2.5M", "tmasac", "2.5M NOP0.75M", 0.99],
+      ["TMASAC · 5M", "tmasac", "5M-2L NOP1M", 0.99]
     ]
   },
   {

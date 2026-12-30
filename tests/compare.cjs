@@ -20,6 +20,9 @@ async function checkMethods(page) {
   assert.match(await page.locator("#hint").innerText(), /one decoder block/);
   await page.locator("#scores .tile").first().click();
   assert.equal(await page.locator("#selection h2").innerText(), "MAPPO");
+  await open("isolation");
+  assert.deepEqual(await links("#scores"),
+    ["mat_ind__shared", "mat_ind__shared", "mat_ind", "mat_ind", "tmasac", "tmasac"].map(docs));
   await open("discount");
   assert.deepEqual(await links("#subtitle"), [docs("tmasac")]);
   assert.deepEqual(await links("#scores"), []);
@@ -44,10 +47,11 @@ async function checkWallStudies(page) {
     completed:study.completed, planned:study.planned,
     groups:study.rows.flatMap(row => study.sweep.values.map(v => row.cells[v].length))
   }));
-  assert.equal(planned, 48);
+  assert.equal(planned, 72);
+  assert.equal(groups.length, 24);
   assert.equal(await page.locator("#progress").isVisible(), completed < planned);
   if (completed < planned) {
-    assert.equal(await page.locator("#progress-count").innerText(), completed + " of 48 runs complete");
+    assert.equal(await page.locator("#progress-count").innerText(), completed + " of " + planned + " runs complete");
     assert(await page.locator("#study-list a[aria-current] .ongoing").isVisible());
   }
   assert.equal(await page.locator("#scores .pending").count(), groups.filter(n => n === 0).length);
@@ -143,6 +147,11 @@ async function checkNavigation(page) {
     assert(targets.includes("#" + study));
   }
   assert.deepEqual(await page.locator("#discount .rate").allTextContents(), ["3.05%", "88.46%"]);
+  const encoders = page.locator("#isolation tbody");
+  assert.deepEqual(await encoders.nth(0).locator("tr").filter({hasText:"−0.003"}).locator("td").allTextContents(),
+    ["35.26%", "31.07%"]);
+  assert.deepEqual(await encoders.nth(1).locator("tr").filter({hasText:"−0.003"}).locator("td").allTextContents(),
+    ["21.17%", "20.29%"]);
   assert.deepEqual(await page.locator("#transfer .rate").allTextContents(),
     ["97.01%", "99.28%", "86.72%", "89.39%", "86.85%", "92.71%"]);
   const pilot = page.locator('#encoders a[href="index.html#wall-shared/pilot"]');

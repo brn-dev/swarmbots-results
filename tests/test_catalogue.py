@@ -87,7 +87,8 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(run["base_commit"], "385be528eccd77bbb8cd075ab8979bc4bc1f12e5")
             self.assertEqual(run["source_revision"], "snapshot.deb488100035")
             self.assertEqual(run["method"], {"mat_ind": "MAT · Independent",
-                                             "mat_ind__shared": "MAT · Independent (shared)"}[run["variant"]])
+                                             "mat_ind__shared": "MAT · Independent (shared)",
+                                             "tmasac": "TMASAC"}[run["variant"]])
             condition = (run["variant"], run["model_scale"], run["scenario_overrides"][field])
             self.assertEqual(groups.setdefault(condition, run["config"]), run["config"])
         self.assertGreater(len(groups), 1)

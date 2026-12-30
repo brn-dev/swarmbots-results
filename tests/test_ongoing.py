@@ -77,9 +77,17 @@ class IsolationPublicationTests(unittest.TestCase):
             study = build.read_study(self.config, self.history, False, Catalogue())
             with (Path(output) / "isolation.csv").open(encoding="utf-8", newline="") as stream:
                 scores = list(csv.DictReader(stream))
-        self.assertEqual(study["planned"], 48)
+        self.assertEqual(study["planned"], 72)
+        self.assertEqual(study["seeds"], [42, 43, 44])
+        self.assertCountEqual(
+            [(row["variant"], row["model"], row["gamma"]) for row in study["rows"]],
+            [(variant, model, 0.99) for variant in ("mat_ind__shared", "mat_ind", "tmasac")
+             for model in ("2.5M NOP0.75M", "5M-2L NOP1M")],
+        )
+        for row in study["rows"]:
+            self.assertEqual(list(row["cells"]), ["0", "-0.0015", "-0.003", "-0.005"])
         self.assertEqual(study["completed"] * 2, len(scores))
-        self.assertEqual(study["ongoing"], study["completed"] < 48)
+        self.assertEqual(study["ongoing"], study["completed"] < study["planned"])
         with zipfile.ZipFile(build.DATA / "isolation.zip") as archive:
             self.assertEqual(len(archive.namelist()), study["completed"])
             for name in archive.namelist():
