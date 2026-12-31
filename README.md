@@ -69,7 +69,9 @@ Open **Changes since this snapshot** or **Study modifications** to review differ
 - **Shared encoders** used [0.1.0a5](https://github.com/brn-dev/swarmbots/tree/385be528eccd77bbb8cd075ab8979bc4bc1f12e5). Compared with PO Wall methods, the shared presets change critic inputs and prediction features. MAT-QCX also uses two decoder blocks instead of one. These differences limit conclusions about encoder sharing alone.
 - **Isolation penalty** compares MAT-Independent and feedforward TMASAC with shared or separate encoders. Each training step adds the weight (0, −0.0015, −0.003 or −0.005) times the fraction of active robots with no connection. Both evaluation modes set the weight to zero. The 31 December update includes all 48 MAT-Independent runs and six of 24 TMASAC runs with separate encoders. The 24 shared TMASAC runs are pending.
 
-The original isolation runs use `snapshot.deb488100035`. The [shared TMASAC preset](https://docs.swarmbots.dev/methods/?variant=tmasac__shared#architecture) uses `snapshot.552075e58783`. Both snapshots use the same environment and evaluation protocol. The shared preset changes the input to the next-observation predictor and computes the actor and critic losses before either optimiser updates the weights. These differences limit conclusions about the effect of encoder sharing alone.
+The original isolation runs use `snapshot.deb488100035`, based on [385be528](https://github.com/brn-dev/swarmbots/commit/385be528eccd77bbb8cd075ab8979bc4bc1f12e5). The [shared TMASAC preset](https://docs.swarmbots.dev/methods/?variant=tmasac__shared#architecture) uses `snapshot.552075e58783`. Its learner matches [77c5478c](https://github.com/brn-dev/swarmbots/commit/77c5478cb3093a609fd5a3c269153064785875dd). Both snapshots include the same experimental wall reward and connectivity measurements, which are absent from both commits.
+
+The shared preset changes the input to the next-observation predictor and computes the actor and critic losses before either optimiser updates the weights. These differences limit conclusions about the effect of encoder sharing alone.
 
 ### Zero-shot transfer
 

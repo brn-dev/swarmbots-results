@@ -79,7 +79,7 @@ class Catalogue:
         require(len({key[:16] for key in self.runs}) == len(self.runs), "Ambiguous short run ID")
         (site / "runs").mkdir(exist_ok=True)
         tasks, names, methods = {}, {}, {}
-        base_commits, pilot_models = {}, {}
+        base_commits, learner_commits, pilot_models = {}, {}, {}
         thesis = []
         for study in studies:
             key = study["key"]
@@ -100,6 +100,8 @@ class Catalogue:
                 revisions = set(study.get("variant_revisions", {}).values()) or {study["source_revision"]}
                 for revision in revisions:
                     base_commits[revision] = study["base_commit"]
+            for variant, commit in study.get("learner_commits", {}).items():
+                learner_commits[study["variant_revisions"][variant], variant] = commit
             if "pilot" in study:
                 pilot_models[key] = study["pilot"]["model"]
             for task, labels in study["tasks"].items():
@@ -119,6 +121,9 @@ class Catalogue:
             run = dict(item, method=methods.get(item["variant"], item["variant"]))
             if run["source_revision"] in base_commits:
                 run["base_commit"] = base_commits[run["source_revision"]]
+            learner = learner_commits.get((run["source_revision"], run["variant"]))
+            if learner:
+                run["learner_commit"] = learner
             if any(pilot_models.get(key) == run["model_scale"] for key in run["studies"]):
                 run["pilot"] = True
             if run["benchmark_id"] in wall_tasks:

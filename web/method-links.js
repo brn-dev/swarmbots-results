@@ -6,6 +6,13 @@ const thesisMethods = {
   "R-MAT-IND": 47, "TMASAC": 48, "TMASAC+sLSTM": 49
 };
 
+function commitLink(id) {
+  const link = document.createElement("a");
+  link.href = "https://github.com/brn-dev/swarmbots/commit/" + encodeURIComponent(id);
+  link.textContent = id.slice(0, 8);
+  return link.outerHTML;
+}
+
 function methodLink(variant, label, iconOnly = false) {
   const href = "https://docs.swarmbots.dev/methods/?variant=" + encodeURIComponent(variant) + "#architecture";
   return methodAnchor(href, label, "Current architecture · " + variant, iconOnly);

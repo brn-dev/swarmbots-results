@@ -50,6 +50,12 @@ async function checkWallStudies(page) {
   }));
   assert.equal(planned, 96);
   assert.equal(groups.length, 32);
+  const commits = await page.locator("#provenance a").evaluateAll(links => links.map(link => link.href));
+  assert.deepEqual(commits, [
+    "https://github.com/brn-dev/swarmbots/commit/385be528eccd77bbb8cd075ab8979bc4bc1f12e5",
+    "https://github.com/brn-dev/swarmbots/commit/77c5478cb3093a609fd5a3c269153064785875dd",
+  ]);
+  assert.match(await page.locator("#provenance").innerText(), /TMASAC \(shared\) learner 77c5478/);
   const sources = page.locator("#notes > div");
   assert.match(await sources.filter({hasText:"MAT · Independent"}).textContent(), /snapshot\.deb488100035/);
   assert.match(await sources.filter({hasText:"TMASAC (shared)"}).textContent(), /snapshot\.552075e58783/);

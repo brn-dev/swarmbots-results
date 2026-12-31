@@ -57,7 +57,8 @@ function renderHistory() {
   const {reference, reviewed_on, changes} = study.history;
   const [revision, patch] = study.source_revision.split("+");
   const commit = study.base_commit || revision;
-  const link = "https://github.com/brn-dev/swarmbots/commit/" + encodeURIComponent(commit);
+  const learners = Object.entries(study.learner_commits ?? {}).map(([variant, id]) =>
+    '<span>' + esc(study.method_labels[variant]) + ' learner ' + commitLink(id) + '</span>').join("");
   const updated = study.ongoing ? '<span>Updated ' + utcDate.format(new Date(study.last_date)) + '</span>' : "";
   const period = study.reuse ? "Dates of the new runs, UTC" : study.ongoing ? "Training began, UTC" : study.transfer ? "Evaluation dates, UTC" :
     "First recorded training window through final evaluation, UTC";
@@ -65,8 +66,8 @@ function renderHistory() {
   $("provenance").innerHTML =
     '<span title="' + period + '">' + dateRange(study) + '</span>' + updated +
     '<span>SwarmBots ' + esc(study.source_version) + (study.base_commit ? ' experimental' : ' snapshot') + '</span><span>' +
-    (patch || study.base_commit ? "Based on " : "") + '<a href="' + link + '">' + esc(commit.slice(0, 8)) +
-    '</a>' + (patch || study.base_commit ? ' + local changes' : '') + '</span>';
+    (patch || study.base_commit ? "Based on " : "") + commitLink(commit) +
+    (patch || study.base_commit ? ' + local changes' : '') + '</span>' + learners;
   $("highlights").textContent = [study.modification, ...changes.map(change => change.title)].filter(Boolean).join("  ·  ") ||
     "No differences recorded for these tasks";
   const sections = changes.map(change => {

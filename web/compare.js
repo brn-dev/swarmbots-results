@@ -56,7 +56,7 @@
     groups.get(run.config).push(run);
     search.set(run.fingerprint, [run.method, run.variant, shortMethods[run.variant], run.seed, run.gamma, run.model_scale,
       ...run.studies.map(id => studies[id]), run.pilot ? "pilot" : "", revision(run), run.source_revision,
-      run.base_commit, run.source_version, run.source_sha256,
+      run.base_commit, run.learner_commit, run.source_version, run.source_sha256,
       run.fingerprint, run.checkpoint_sha256, run.first_training_date_utc, run.completion_date_utc,
       JSON.stringify(run.scenario_overrides), run.runtime.gpu].join(" ").toLowerCase());
   }
@@ -364,8 +364,8 @@
       <p>${r.studies.map(id => `<a href="index.html#${encodeURIComponent(id)}${r.pilot ? "/pilot" : ""}">${esc(studyLabel(r,id))}</a>`).join(" · ")}
       · ${esc(r.first_training_date_utc)} – ${esc(r.completion_date_utc)}
       · ${fmt(r.training_steps)} steps · ${fmt(r.updates)} updates</p>
-      <p>Revision <code>${esc(r.source_revision)}</code>${r.base_commit ?
-        ` · Based on <a href="https://github.com/brn-dev/swarmbots/commit/${encodeURIComponent(r.base_commit)}">${esc(r.base_commit.slice(0,8))}</a>` : ""}</p>
+      <p>Revision <code>${esc(r.source_revision)}</code>${r.base_commit ? " · Based on " + commitLink(r.base_commit) : ""}
+      ${r.learner_commit ? " · Learner " + commitLink(r.learner_commit) : ""}</p>
       <p>Run <code>${r.fingerprint}</code></p><p>Checkpoint <code>${r.checkpoint_sha256}</code></p>
       <p>Source <code>${r.source_sha256}</code></p></article>`).join("");
   }

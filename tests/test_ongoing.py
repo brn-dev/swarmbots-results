@@ -146,6 +146,9 @@ class IsolationPublicationTests(unittest.TestCase):
         self.assertCountEqual([row["method"] for row in indexed], ["TMASAC", "TMASAC (shared)"])
         self.assertEqual(len({row["config"] for row in indexed}), 2)
         self.assertEqual({row["base_commit"] for row in indexed}, {study["base_commit"]})
+        self.assertEqual({row["variant"]: row.get("learner_commit") for row in indexed}, {
+            "tmasac": None, "tmasac__shared": "77c5478cb3093a609fd5a3c269153064785875dd",
+        })
         self.assertTrue(all(row["wall_climb_flag"] for row in indexed))
         self.assertEqual(study["source_revision"], original["source_revision"])
         self.assertEqual(study["source_sha256"], original["source_sha256"])
@@ -170,6 +173,13 @@ class IsolationPublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "each isolation variant"):
             self.publish_examples(original)
 
+    def test_learner_link_requires_a_declared_variant_and_commit(self) -> None:
+        original, _ = self.example_batches()
+        for variant, commit in [("unknown", "a" * 40), ("tmasac__shared", "main")]:
+            self.config["learner_commits"] = {variant: commit}
+            with self.subTest(variant=variant), self.assertRaisesRegex(ValueError, "learner"):
+                self.publish_examples(original)
+
     def test_source_exceptions_do_not_extend_to_other_variants_or_settings(self) -> None:
         original, shared = self.example_batches()
         for change, error in [
@@ -193,5 +203,6 @@ class IsolationPublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "only supported for the isolation study"):
             self.publish_examples(original, shared)
         del self.config["variant_revisions"]
+        del self.config["learner_commits"]
         with self.assertRaisesRegex(ValueError, "Study mixes source"):
             self.publish_examples(original, shared)
