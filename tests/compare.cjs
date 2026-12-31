@@ -152,6 +152,11 @@ async function checkNavigation(page) {
     ["35.26%", "31.07%"]);
   assert.deepEqual(await encoders.nth(1).locator("tr").filter({hasText:"−0.003"}).locator("td").allTextContents(),
     ["21.17%", "20.29%"]);
+  assert.deepEqual(await encoders.nth(1).locator("tr").filter({hasText:"−0.005"}).locator("td").allTextContents(),
+    ["15.44%", "28.57%"]);
+  const tmasac = encoders.filter({hasText:"TMASAC"});
+  assert.deepEqual(await tmasac.locator("tr").filter({hasText:"−0.003"}).locator("td").allTextContents(),
+    ["42.50% (1 of 3 seeds)", "94.57% (2 of 3 seeds)"]);
   assert.deepEqual(await page.locator("#transfer .rate").allTextContents(),
     ["97.01%", "99.28%", "86.72%", "89.39%", "86.85%", "92.71%"]);
   const pilot = page.locator('#encoders a[href="index.html#wall-shared/pilot"]');

@@ -59,10 +59,10 @@
         <div>
           <div class="finding-meta">$latest $progress</div>
           <h2 id="isolation-title">How did the isolation penalty affect success rates?</h2>
-          <p>On PO Wall Medium, <strong>MAT-IND policies succeeded with both encoder configurations at −0.003.</strong> None succeeded at 0 or −0.0015. The penalty applied only during the 40M training steps.</p>
-          <p>At −0.003, the shared encoder preset had a higher mean success rate by 14.1 percentage points at 2.5M and 10.8 points at 5M. The presets also differ in critic architecture and the inputs to the next-observation predictor.</p>
-          <p>At −0.005, the 5M shared encoder preset reached 43.5% mean success. For separate encoders, only seed 42 is available at each size.</p>
-          <p class="note">All 24 feedforward TMASAC runs are pending.</p>
+          <p>On PO Wall Medium, <strong>MAT-IND recorded successes only at −0.003 and −0.005.</strong> The penalty applied during the 40M training steps. All policies were evaluated without it.</p>
+          <p>At both weights, MAT-IND had a higher mean success rate with a shared encoder at each model size. The presets also differ in critic architecture and the inputs to the next-observation predictor.</p>
+          <p>A higher fraction of connected robots did not always correspond to more successful crossings. For 2.5M MAT-IND with separate encoders, the mean connected fraction over the last 2M training steps rose from 72% at −0.003 to 92% at −0.005. Evaluation success fell from 21.2% to 15.4%.</p>
+          <p>For 5M TMASAC, both completed seeds had higher success at −0.003. Their mean rose from 79.84% without a penalty to 94.57%. Only one seed is available at 2.5M.</p>
           <div class="sources"><a href="index.html#isolation">Isolation penalty</a></div>
         </div>
         <table aria-label="Deterministic success on PO Wall Medium after 40M steps by training penalty and model size">

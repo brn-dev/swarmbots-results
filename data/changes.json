@@ -1,5 +1,5 @@
 {
-  "reviewed_on": "2026-12-30",
+  "reviewed_on": "2026-12-31",
   "reference": "SwarmBots 0.1.0a5",
   "included_changes": {
     "7ac06498dceaaf3cc5055785a7967342479ebfdc+worktree.967fee2ffadb": ["wall-climb-flag", "gamma-099"],
