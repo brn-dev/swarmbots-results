@@ -234,6 +234,8 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
     for variant, commit in config.get("learner_commits", {}).items():
         require(variant in revisions and variant in config["method_labels"], "Unknown learner variant")
         require(bool(re.fullmatch(r"[0-9a-f]{40,64}", commit)), "Invalid learner commit")
+    if "environment_commit" in config:
+        require(bool(re.fullmatch(r"[0-9a-f]{40,64}", config["environment_commit"])), "Invalid environment commit")
     with zipfile.ZipFile(records) as archive:
         for entry in sorted(archive.infolist(), key=lambda e: e.filename):
             require(entry.filename not in seen, "Duplicate run")

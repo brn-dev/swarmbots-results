@@ -67,7 +67,8 @@ function renderHistory() {
     '<span title="' + period + '">' + dateRange(study) + '</span>' + updated +
     '<span>SwarmBots ' + esc(study.source_version) + (study.base_commit ? ' experimental' : ' snapshot') + '</span><span>' +
     (patch || study.base_commit ? "Based on " : "") + commitLink(commit) +
-    (patch || study.base_commit ? ' + local changes' : '') + '</span>' + learners;
+    (patch || study.base_commit ? ' + local changes' : '') + '</span>' + learners +
+    (study.environment_commit ? '<span>Wall implementation ' + commitLink(study.environment_commit) + '</span>' : '');
   $("highlights").textContent = [study.modification, ...changes.map(change => change.title)].filter(Boolean).join("  ·  ") ||
     "No differences recorded for these tasks";
   const sections = changes.map(change => {

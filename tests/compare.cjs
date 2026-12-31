@@ -54,7 +54,9 @@ async function checkWallStudies(page) {
   assert.deepEqual(commits, [
     "https://github.com/brn-dev/swarmbots/commit/385be528eccd77bbb8cd075ab8979bc4bc1f12e5",
     "https://github.com/brn-dev/swarmbots/commit/77c5478cb3093a609fd5a3c269153064785875dd",
+    "https://github.com/brn-dev/swarmbots/commit/3b99d237d880354a8e114c48ccc3409cc1fb4050",
   ]);
+  assert.match(await page.locator("#provenance").innerText(), /Wall implementation 3b99d237/);
   assert.match(await page.locator("#provenance").innerText(), /TMASAC \(shared\) learner 77c5478/);
   const sources = page.locator("#notes > div");
   assert.match(await sources.filter({hasText:"MAT · Independent"}).textContent(), /snapshot\.deb488100035/);

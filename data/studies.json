@@ -101,6 +101,7 @@
     "title": "Isolation penalty on PO Wall Medium",
     "ongoing": true,
     "base_commit": "385be528eccd77bbb8cd075ab8979bc4bc1f12e5",
+    "environment_commit": "3b99d237d880354a8e114c48ccc3409cc1fb4050",
     "learner_commits": {
       "tmasac__shared": "77c5478cb3093a609fd5a3c269153064785875dd"
     },
@@ -113,7 +114,7 @@
     "modification": "Isolation penalty, connectivity measurements and a second snapshot for shared TMASAC",
     "description": "The study compares MAT-Independent (MAT-IND) and feedforward TMASAC with shared or separate actor and critic encoders. Each policy trains for 40M steps at one of four penalty weights. The penalty scales with the fraction of robots without a connection and is disabled during evaluation.",
     "comparison": "The presets differ in more than encoder sharing. The next-observation predictor uses public features from the shared encoder or critic features when the encoders are separate. The MAT-IND presets also differ in critic architecture. Both TMASAC presets use the same actor architecture. With separate encoders, the critic updates before the actor loss is computed. With a shared encoder, both losses use the same weights before the update. The 2.5M and 5M presets allocate an additional 0.75M and 1M parameters to prediction, respectively.",
-    "version_note": "Both snapshots use the same experimental wall reward and connectivity measurements. These changes are absent from both linked commits. The shared TMASAC link identifies the learner implementation. The snapshot IDs identify the training code.",
+    "version_note": "The two training snapshots used the same wall reward and connectivity measurements. The wall implementation link points to the later public version. It reproduces the study settings on PO Wall Medium and corrects how starts and milestones are counted on WallEasy. The snapshot IDs identify the code used for training.",
     "observation": "MAT-IND recorded successes only at −0.003 and −0.005. At both weights and both model sizes, mean deterministic success was higher with a shared encoder. For 5M TMASAC with separate encoders, mean deterministic success across seeds 42 and 43 was 79.84% without a penalty and 94.57% at −0.003. Only seed 42 has finished at 2.5M. All shared TMASAC runs are pending.",
     "protocol": "At each training step, the reward includes the penalty weight multiplied by the fraction of active robots with no active connection. Both evaluation modes set the penalty weight to zero. Connectivity is the mean fraction of robots with at least one active connection. Episodes contribute to this mean in proportion to their length within each training interval.",
     "seeds": [42, 43, 44],
