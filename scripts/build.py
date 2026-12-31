@@ -224,6 +224,13 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
     starts, ends = [], []
     records, imported = study_archive(path, config)
     reuse = dict(config.get("reuse", {}))
+    revisions = config.get("variant_revisions", {})
+    source_hashes: dict[str, str] = {}
+    if key == "isolation":
+        require(not reuse and isinstance(revisions, dict) and set(revisions) == {row[1] for row in config["rows"]},
+                "Expected a source revision for each isolation variant")
+    else:
+        require(not revisions, "Variant revisions are only supported for the isolation study")
     with zipfile.ZipFile(records) as archive:
         for entry in sorted(archive.infolist(), key=lambda e: e.filename):
             require(entry.filename not in seen, "Duplicate run")
@@ -243,8 +250,14 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
             require(entry.filename == run["fingerprint"] + ".json", "Unexpected filename")
             for field in ("fingerprint", "checkpoint_sha256", "source_sha256"):
                 require(bool(re.fullmatch(r"[0-9a-f]{64}", run[field])), f"Invalid {field}")
-            for field in ("source_sha256", "source_revision"):
-                require(source.setdefault(field, run[field]) == run[field], f"Study mixes {field}")
+            if revisions:
+                revision, digest = run["source_revision"], run["source_sha256"]
+                require(revision == revisions.get(run["variant"]), f"Unexpected source revision for {run['variant']}")
+                require(revision == "snapshot." + digest[:12], "Source hash does not match snapshot")
+                require(source_hashes.setdefault(revision, digest) == digest, f"Snapshot {revision} mixes source_sha256")
+            else:
+                for field in ("source_sha256", "source_revision"):
+                    require(source.setdefault(field, run[field]) == run[field], f"Study mixes {field}")
             for field in (
                 "source_version",
                 "num_envs",
@@ -289,7 +302,15 @@ def read_study(config: Record, history: Record, refresh_csv: bool, catalogue: Ca
     variants = {row["variant"] for row in matrix["rows"]}
     if len(variants) == 1:
         common["variant"] = variants.pop()
+    if revisions:
+        # Keep the original batch as the study reference regardless of archive order.
+        original = revisions[matrix["rows"][0]["variant"]]
+        require(original in source_hashes, "Missing original isolation batch")
+        common.update(source_revision=original, source_sha256=source_hashes[original], source_hashes=source_hashes)
     notes = comparison_notes(history, common["source_revision"], set(config["tasks"]), max(ends))
+    for revision in set(revisions.values()) - {common["source_revision"]}:
+        require(comparison_notes(history, revision, set(config["tasks"]), max(ends)) == notes,
+                "Isolation snapshots require different comparison notes")
     report = path.with_suffix(".csv")
     if refresh_csv:
         report.write_text(out.getvalue(), encoding="utf-8", newline="\n")

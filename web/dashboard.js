@@ -459,6 +459,27 @@ function drawTrainingPlot(target, label, runs, metric, stepSize, total, band = n
   hide();
 }
 
+function sourceNotes() {
+  const version = study.version_note ?? ("The source declares version " + study.source_version + ".");
+  const installed = study.runtime.packages.swarmbots;
+  const note = version + (installed && installed !== study.source_version ?
+    " The installed distribution reported " + installed + "." : "");
+  if (!study.variant_revisions) {
+    return [["Source snapshot", note + " Source revision " + study.source_revision + ". Source SHA-256 " +
+      study.source_sha256 + ". The ZIP includes checkpoint hashes and scenario settings."]];
+  }
+  const notes = [["Source snapshots", note + " The ZIP includes checkpoint hashes and scenario settings."]];
+  for (const revision of new Set(Object.values(study.variant_revisions))) {
+    const methods = Object.keys(study.variant_revisions)
+      .filter(id => study.variant_revisions[id] === revision)
+      .map(id => study.method_labels[id]);
+    const digest = study.source_hashes[revision];
+    notes.push([methods.join(", "), "Source revision " + revision +
+      (digest ? ". Source SHA-256 " + digest + "." : ". No completed runs yet.")]);
+  }
+  return notes;
+}
+
 function renderNotes() {
   const models = [...new Set(study.rows.map(r => r.model))].join(", ");
   const gammas = [...new Set(study.rows.map(r => r.gamma))].join(", ");
@@ -473,12 +494,7 @@ function renderNotes() {
       [label + " · " + study.settings[id].maturity, note + " The episode limit was " +
       fmt(study.settings[id].episode_length) + " steps."]),
     ...(study.protocol ? [[study.sweep?.label ?? "Study design", study.protocol]] : []),
-    ["Source snapshot", (study.version_note ?? ("The source declares version " + study.source_version + ".")) + " " +
-      (study.runtime.packages.swarmbots && study.source_version !== study.runtime.packages.swarmbots ?
-        "The installed distribution reported " + study.runtime.packages.swarmbots +
-        ". " : "") +
-      "Source revision " + study.source_revision + ". Source SHA-256 " + study.source_sha256 +
-      ". The ZIP includes checkpoint hashes and scenario settings."],
+    ...sourceNotes(),
     ...(study.reuse ? [["Reused runs", "The earlier runs used source revision " + study.reuse.source_revision +
       ". Source SHA-256 " + study.reuse.source_sha256 + ". Both downloads include these runs."]] : []),
     ["Computing environment", study.runtime.gpu + " · CUDA " + study.runtime.cuda_runtime +

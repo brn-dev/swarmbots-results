@@ -85,10 +85,12 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(run["gamma"], 0.99)
             self.assertTrue(run["wall_climb_flag"])
             self.assertEqual(run["base_commit"], "385be528eccd77bbb8cd075ab8979bc4bc1f12e5")
-            self.assertEqual(run["source_revision"], "snapshot.deb488100035")
+            revision = "snapshot.552075e58783" if run["variant"] == "tmasac__shared" else "snapshot.deb488100035"
+            self.assertEqual(run["source_revision"], revision)
             self.assertEqual(run["method"], {"mat_ind": "MAT · Independent",
                                              "mat_ind__shared": "MAT · Independent (shared)",
-                                             "tmasac": "TMASAC"}[run["variant"]])
+                                             "tmasac": "TMASAC",
+                                             "tmasac__shared": "TMASAC (shared)"}[run["variant"]])
             condition = (run["variant"], run["model_scale"], run["scenario_overrides"][field])
             self.assertEqual(groups.setdefault(condition, run["config"]), run["config"])
         self.assertGreater(len(groups), 1)

@@ -77,11 +77,16 @@ class IsolationPublicationTests(unittest.TestCase):
             study = build.read_study(self.config, self.history, False, Catalogue())
             with (Path(output) / "isolation.csv").open(encoding="utf-8", newline="") as stream:
                 scores = list(csv.DictReader(stream))
-        self.assertEqual(study["planned"], 72)
+        self.assertEqual(study["planned"], 96)
         self.assertEqual(study["seeds"], [42, 43, 44])
+        self.assertEqual(study["variant_revisions"], {
+            "mat_ind": "snapshot.deb488100035", "mat_ind__shared": "snapshot.deb488100035",
+            "tmasac": "snapshot.deb488100035", "tmasac__shared": "snapshot.552075e58783",
+        })
+        self.assertEqual(study["source_hashes"], {r["source_revision"]: r["source_sha256"] for r in scores})
         self.assertCountEqual(
             [(row["variant"], row["model"], row["gamma"]) for row in study["rows"]],
-            [(variant, model, 0.99) for variant in ("mat_ind__shared", "mat_ind", "tmasac")
+            [(variant, model, 0.99) for variant in study["variant_revisions"]
              for model in ("2.5M NOP0.75M", "5M-2L NOP1M")],
         )
         for row in study["rows"]:
@@ -107,3 +112,86 @@ class IsolationPublicationTests(unittest.TestCase):
                 with self.subTest(change=change), self.assertRaisesRegex(ValueError, "condition|override"):
                     build.read_study(config, self.history, False, Catalogue())
             self.assertFalse((build.SITE / "isolation.zip").exists())
+
+    def example_batches(self) -> tuple[Record, Record]:
+        self.config["ongoing"] = True
+        with zipfile.ZipFile(build.DATA / "isolation.zip") as archive:
+            runs = (json.loads(archive.read(name)) for name in archive.namelist())
+            original = next(run for run in runs if run["variant"] == "tmasac")
+        # A future shared run can sort before every run from the original batch.
+        shared = dict(original, variant="tmasac__shared", fingerprint="0" * 64,
+                      source_revision="snapshot.552075e58783", source_sha256="552075e58783" + "a" * 52)
+        return original, shared
+
+    def publish_examples(self, *runs: Record) -> tuple[Record, list[Record], list[Record]]:
+        with TemporaryDirectory() as output:
+            data, site = Path(output), Path(output) / "site"
+            site.mkdir()
+            key = self.config["key"]
+            with zipfile.ZipFile(data / f"{key}.zip", "w") as archive:
+                for run in runs:
+                    archive.writestr(run["fingerprint"] + ".json", json.dumps(run))
+            catalogue = Catalogue()
+            with patch.object(build, "DATA", data), patch.object(build, "SITE", site):
+                study = build.read_study(self.config, self.history, True, catalogue)
+            catalogue.write(site, [study], self.history)
+            index = json.loads((site / "catalogue.json").read_text(encoding="utf-8"))
+            with (site / f"{key}.csv").open(encoding="utf-8", newline="") as stream:
+                return study, list(csv.DictReader(stream)), index["runs"]
+
+    def test_shared_results_keep_both_sources_and_the_original_reference(self) -> None:
+        original, shared = self.example_batches()
+        study, scores, indexed = self.publish_examples(original, shared)
+        self.assertEqual((study["completed"], study["planned"]), (2, 96))
+        self.assertCountEqual([row["method"] for row in indexed], ["TMASAC", "TMASAC (shared)"])
+        self.assertEqual(len({row["config"] for row in indexed}), 2)
+        self.assertEqual({row["base_commit"] for row in indexed}, {study["base_commit"]})
+        self.assertTrue(all(row["wall_climb_flag"] for row in indexed))
+        self.assertEqual(study["source_revision"], original["source_revision"])
+        self.assertEqual(study["source_sha256"], original["source_sha256"])
+        self.assertEqual(study["source_hashes"], {r["source_revision"]: r["source_sha256"] for r in (original, shared)})
+        for run in (original, shared):
+            sources = [(r["source_revision"], r["source_sha256"]) for r in scores if r["variant"] == run["variant"]]
+            self.assertEqual(sources, [(run["source_revision"], run["source_sha256"])] * 2)
+        self.config["ongoing"] = False
+        with self.assertRaisesRegex(ValueError, "Wrong seeds"):
+            self.publish_examples(original, shared)
+
+    def test_pending_variants_need_complete_and_compatible_source_reviews(self) -> None:
+        original, shared = self.example_batches()
+        revision = shared["source_revision"]
+        del self.history["included_changes"][revision]
+        with self.assertRaisesRegex(ValueError, "Review changes"):
+            self.publish_examples(original)
+        self.history["included_changes"][revision] = []
+        with self.assertRaisesRegex(ValueError, "comparison notes"):
+            self.publish_examples(original)
+        del self.config["variant_revisions"][shared["variant"]]
+        with self.assertRaisesRegex(ValueError, "each isolation variant"):
+            self.publish_examples(original)
+
+    def test_source_exceptions_do_not_extend_to_other_variants_or_settings(self) -> None:
+        original, shared = self.example_batches()
+        for change, error in [
+            (dict(source_revision=original["source_revision"], source_sha256=original["source_sha256"]),
+             "Unexpected source revision"),
+            (dict(source_sha256=original["source_sha256"]), "hash does not match"),
+            (dict(num_envs=original["num_envs"] + 1), "mixes num_envs"),
+            (dict(episode_length=original["episode_length"] + 1), "Mismatched task settings"),
+        ]:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, error):
+                self.publish_examples(original, dict(shared, **change))
+        conflict = dict(shared, fingerprint="1" * 64, source_sha256=shared["source_sha256"][:-1] + "b")
+        with self.assertRaisesRegex(ValueError, "mixes source_sha256"):
+            self.publish_examples(original, shared, conflict)
+        with self.assertRaisesRegex(ValueError, "Missing original"):
+            self.publish_examples(shared)
+
+    def test_other_studies_still_require_a_single_source(self) -> None:
+        original, shared = self.example_batches()
+        self.config["key"] = "other"
+        with self.assertRaisesRegex(ValueError, "only supported for the isolation study"):
+            self.publish_examples(original, shared)
+        del self.config["variant_revisions"]
+        with self.assertRaisesRegex(ValueError, "Study mixes source"):
+            self.publish_examples(original, shared)

@@ -101,11 +101,17 @@
     "title": "Isolation penalty on PO Wall Medium",
     "ongoing": true,
     "base_commit": "385be528eccd77bbb8cd075ab8979bc4bc1f12e5",
-    "modification": "Experimental training reward and connectivity measurements",
-    "description": "The training reward includes a penalty proportional to the fraction of robots with no active connection. The study tests four weights, including zero, with MAT-Independent (MAT-IND) and feedforward TMASAC. MAT-IND uses either shared or separate actor and critic encoders. Each policy trains for 40M steps. Evaluation excludes the penalty.",
-    "comparison": "The MAT-IND presets differ in encoder sharing, critic architecture and the features used for next-observation prediction. The predictor receives features from the shared encoder or, with separate encoders, from the critic. TMASAC also uses critic features but learns from replay. The 2.5M and 5M presets allocate an additional 0.75M and 1M parameters to the predictor, respectively. The earlier 100M studies used different source snapshots and a longer training budget.",
-    "version_note": "The experiment extends SwarmBots 0.1.0a5 with an optional isolation penalty and wall diagnostics. The linked commit identifies the base version.",
-    "observation": "MAT-IND recorded successes only at −0.003 and −0.005. At both weights and both model sizes, mean deterministic success was higher with a shared encoder. For 5M TMASAC, mean deterministic success across seeds 42 and 43 was 79.84% without a penalty and 94.57% at −0.003. Only seed 42 is available for 2.5M TMASAC.",
+    "variant_revisions": {
+      "mat_ind": "snapshot.deb488100035",
+      "mat_ind__shared": "snapshot.deb488100035",
+      "tmasac": "snapshot.deb488100035",
+      "tmasac__shared": "snapshot.552075e58783"
+    },
+    "modification": "Isolation penalty, connectivity measurements and a second snapshot for shared TMASAC",
+    "description": "The study compares MAT-Independent (MAT-IND) and feedforward TMASAC with shared or separate actor and critic encoders. Each policy trains for 40M steps at one of four penalty weights. The penalty scales with the fraction of robots without a connection and is disabled during evaluation.",
+    "comparison": "The presets differ in more than encoder sharing. The next-observation predictor uses public features from the shared encoder or critic features when the encoders are separate. The MAT-IND presets also differ in critic architecture. Both TMASAC presets use the same actor architecture. With separate encoders, the critic updates before the actor loss is computed. With a shared encoder, both losses use the same weights before the update. The 2.5M and 5M presets allocate an additional 0.75M and 1M parameters to prediction, respectively.",
+    "version_note": "Both snapshots use the same wall environment, training penalty and evaluation protocol. The second snapshot adds the shared TMASAC implementation.",
+    "observation": "MAT-IND recorded successes only at −0.003 and −0.005. At both weights and both model sizes, mean deterministic success was higher with a shared encoder. For 5M TMASAC with separate encoders, mean deterministic success across seeds 42 and 43 was 79.84% without a penalty and 94.57% at −0.003. Only seed 42 has finished at 2.5M. All shared TMASAC runs are pending.",
     "protocol": "At each training step, the reward includes the penalty weight multiplied by the fraction of active robots with no active connection. Both evaluation modes set the penalty weight to zero. Connectivity is the mean fraction of robots with at least one active connection. Episodes contribute to this mean in proportion to their length within each training interval.",
     "seeds": [42, 43, 44],
     "tasks": {
@@ -118,14 +124,21 @@
       "values": [0, -0.0015, -0.003, -0.005],
       "evaluation": 0
     },
-    "method_labels": {"mat_ind": "MAT · Independent", "mat_ind__shared": "MAT · Independent (shared)", "tmasac": "TMASAC"},
+    "method_labels": {
+      "mat_ind": "MAT · Independent",
+      "mat_ind__shared": "MAT · Independent (shared)",
+      "tmasac": "TMASAC",
+      "tmasac__shared": "TMASAC (shared)"
+    },
     "rows": [
       ["MAT-IND shared · 2.5M", "mat_ind__shared", "2.5M NOP0.75M", 0.99],
-      ["MAT-IND shared · 5M", "mat_ind__shared", "5M-2L NOP1M", 0.99],
       ["MAT-IND separate · 2.5M", "mat_ind", "2.5M NOP0.75M", 0.99],
+      ["MAT-IND shared · 5M", "mat_ind__shared", "5M-2L NOP1M", 0.99],
       ["MAT-IND separate · 5M", "mat_ind", "5M-2L NOP1M", 0.99],
-      ["TMASAC · 2.5M", "tmasac", "2.5M NOP0.75M", 0.99],
-      ["TMASAC · 5M", "tmasac", "5M-2L NOP1M", 0.99]
+      ["TMASAC shared · 2.5M", "tmasac__shared", "2.5M NOP0.75M", 0.99],
+      ["TMASAC separate · 2.5M", "tmasac", "2.5M NOP0.75M", 0.99],
+      ["TMASAC shared · 5M", "tmasac__shared", "5M-2L NOP1M", 0.99],
+      ["TMASAC separate · 5M", "tmasac", "5M-2L NOP1M", 0.99]
     ]
   },
   {

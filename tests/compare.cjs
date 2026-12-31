@@ -22,7 +22,8 @@ async function checkMethods(page) {
   assert.equal(await page.locator("#selection h2").innerText(), "MAPPO");
   await open("isolation");
   assert.deepEqual(await links("#scores"),
-    ["mat_ind__shared", "mat_ind__shared", "mat_ind", "mat_ind", "tmasac", "tmasac"].map(docs));
+    ["mat_ind__shared", "mat_ind", "mat_ind__shared", "mat_ind",
+     "tmasac__shared", "tmasac", "tmasac__shared", "tmasac"].map(docs));
   await open("discount");
   assert.deepEqual(await links("#subtitle"), [docs("tmasac")]);
   assert.deepEqual(await links("#scores"), []);
@@ -47,8 +48,11 @@ async function checkWallStudies(page) {
     completed:study.completed, planned:study.planned,
     groups:study.rows.flatMap(row => study.sweep.values.map(v => row.cells[v].length))
   }));
-  assert.equal(planned, 72);
-  assert.equal(groups.length, 24);
+  assert.equal(planned, 96);
+  assert.equal(groups.length, 32);
+  const sources = page.locator("#notes > div");
+  assert.match(await sources.filter({hasText:"MAT · Independent"}).textContent(), /snapshot\.deb488100035/);
+  assert.match(await sources.filter({hasText:"TMASAC (shared)"}).textContent(), /snapshot\.552075e58783/);
   assert.equal(await page.locator("#progress").isVisible(), completed < planned);
   if (completed < planned) {
     assert.equal(await page.locator("#progress-count").innerText(), completed + " of " + planned + " runs complete");
@@ -154,7 +158,7 @@ async function checkNavigation(page) {
     ["21.17%", "20.29%"]);
   assert.deepEqual(await encoders.nth(1).locator("tr").filter({hasText:"−0.005"}).locator("td").allTextContents(),
     ["15.44%", "28.57%"]);
-  const tmasac = encoders.filter({hasText:"TMASAC"});
+  const tmasac = encoders.filter({hasText:"TMASAC · separate encoders"});
   assert.deepEqual(await tmasac.locator("tr").filter({hasText:"−0.003"}).locator("td").allTextContents(),
     ["42.50% (1 of 3 seeds)", "94.57% (2 of 3 seeds)"]);
   assert.deepEqual(await page.locator("#transfer .rate").allTextContents(),

@@ -97,7 +97,9 @@ class Catalogue:
                 self._link_transfer(site)
                 continue
             if "base_commit" in study:
-                base_commits[study["source_revision"]] = study["base_commit"]
+                revisions = set(study.get("variant_revisions", {}).values()) or {study["source_revision"]}
+                for revision in revisions:
+                    base_commits[revision] = study["base_commit"]
             if "pilot" in study:
                 pilot_models[key] = study["pilot"]["model"]
             for task, labels in study["tasks"].items():

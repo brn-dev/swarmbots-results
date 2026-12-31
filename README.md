@@ -6,7 +6,7 @@ The alpha studies target 100 million environment steps per training run, except 
 
 | Study | Dates (UTC) | Design | Policies | Scores | Data |
 | --- | --- | --- | ---: | --- | --- |
-| [Isolation penalty](https://results.swarmbots.dev/#isolation) | 27 Dec 2026 – ongoing | PO Wall Medium, 3 presets × 2 sizes × 4 penalty weights | 54 of 72 as of 31 Dec | [CSV](data/isolation.csv) | [ZIP](data/isolation.zip) |
+| [Isolation penalty](https://results.swarmbots.dev/#isolation) | 27 Dec 2026 – ongoing | PO Wall Medium, 2 methods × 2 encoder settings × 2 sizes × 4 penalty weights | 54 of 96 as of 31 Dec | [CSV](data/isolation.csv) | [ZIP](data/isolation.zip) |
 | [PO Wall methods](https://results.swarmbots.dev/#wall-methods) | 20–24 Dec 2026 | 8 methods on PO Wall Medium, γ = 0.99 | 21 new + 3 reused | [CSV](data/wall-methods.csv) | [ZIP](https://results.swarmbots.dev/wall-methods.zip) |
 | [Zero-shot transfer](https://results.swarmbots.dev/#transfer) | 19 Dec 2026 | PO Wall Medium and FindOpening, 2–10 robots, two action modes | 6 from the mini evaluation | [CSV](data/transfer.csv) | [ZIP](data/transfer.zip) |
 | [Discount study](https://results.swarmbots.dev/#discount) | 17–19 Dec 2026 | TMASAC on PO Wall Medium, γ = 0.99 or 0.995 | 6 | [CSV](data/discount.csv) | [ZIP](data/discount.zip) |
@@ -67,7 +67,9 @@ Open **Changes since this snapshot** or **Study modifications** to review differ
 - **Discount study** and **PO Wall methods** used different modified snapshots of [7ac06498](https://github.com/brn-dev/swarmbots/tree/7ac06498dceaaf3cc5055785a7967342479ebfdc), both declaring 0.1.0a4. Both added the climb indicator for the critic. Only the methods snapshot also changed the default γ to 0.99. Compare discount factors within the discount study.
 - The PO Wall methods table reuses the three feedforward TMASAC runs from 17–18 December in the discount study, which explicitly set γ = 0.99. The CSV and published ZIP include all 24 runs. The build combines the [21 original records](data/wall-methods.zip) with the matching entries from the [discount archive](data/discount.zip). Both studies refer to the same three runs in the catalogue.
 - **Shared encoders** used [0.1.0a5](https://github.com/brn-dev/swarmbots/tree/385be528eccd77bbb8cd075ab8979bc4bc1f12e5). Compared with PO Wall methods, the shared presets change critic inputs and prediction features. MAT-QCX also uses two decoder blocks instead of one. These differences limit conclusions about encoder sharing alone.
-- **Isolation penalty** uses a modified 0.1.0a5 snapshot (`snapshot.deb488100035`) with connectivity measurements and an optional training penalty. Each training step adds the weight (0, −0.0015, −0.003 or −0.005) times the fraction of active robots with no connection. Both evaluation modes set the weight to zero. The 31 December update includes all 48 MAT-Independent runs with shared or separate encoders and six of 24 feedforward TMASAC runs. At weights 0 and −0.003, TMASAC results cover seeds 42 and 43 at 5M and seed 42 at 2.5M.
+- **Isolation penalty** compares MAT-Independent and feedforward TMASAC with shared or separate encoders. Each training step adds the weight (0, −0.0015, −0.003 or −0.005) times the fraction of active robots with no connection. Both evaluation modes set the weight to zero. The 31 December update includes all 48 MAT-Independent runs and six of 24 TMASAC runs with separate encoders. The 24 shared TMASAC runs are pending.
+
+The original isolation runs use `snapshot.deb488100035`. The [shared TMASAC preset](https://docs.swarmbots.dev/methods/?variant=tmasac__shared#architecture) uses `snapshot.552075e58783`. Both snapshots use the same environment and evaluation protocol. The shared preset changes the input to the next-observation predictor and computes the actor and critic losses before either optimiser updates the weights. These differences limit conclusions about the effect of encoder sharing alone.
 
 ### Zero-shot transfer
 
@@ -125,17 +127,17 @@ To add a training study, run the exporter on the machine that holds the complete
 python scripts/export.py /path/to/finished-batch -o data/my-study.zip
 ```
 
-Register the study and its comparison guidance in [studies.json](data/studies.json). Use a separate study when the source snapshot or observation contract changes. The exporter reads each batch’s `source/pyproject.toml`, first logged training window and completion record. The build derives the date range from the exported records.
+Register the study and its comparison guidance in [studies.json](data/studies.json). Studies normally use a single source snapshot. The isolation study records a reviewed snapshot for each preset in `variant_revisions` because shared TMASAC required a later implementation. The build checks each run against the declared revision and requires matching task settings and evaluation conditions. The exporter reads each batch’s `source/pyproject.toml`, first logged training window and completion record. The build derives the date range from the exported records.
 
 ### Refreshing an ongoing study
 
 Updates are manual. Define the full set of conditions and seeds in [studies.json](data/studies.json) and set `"ongoing": true`. To refresh the isolation archive, run
 
 ```sh
-python scripts/export.py --ongoing /path/to/queue -o data/isolation.zip
+python scripts/export.py --ongoing /path/to/original-queue /path/to/shared-tmasac-queue -o data/isolation.zip
 ```
 
-The exporter skips jobs without `completion.json` and validates every completed run. Review the written observations in `studies.json`, update `reviewed_on` in [changes.json](data/changes.json) and run `python scripts/build.py --refresh-csv`. Check the counts and dates in the table above against the new CSV and review the preview before publishing. Once all planned runs finish, remove the ongoing flag and export again without `--ongoing`.
+The exporter skips jobs without `completion.json` and validates every completed run. Review the observations in `studies.json` and [Findings](web/findings.html), update `reviewed_on` in [changes.json](data/changes.json) and run `python scripts/build.py --refresh-csv`. Check the counts and dates in the table above against the new CSV and review the preview before publishing. Once all planned runs finish, remove the ongoing flag and export both queues again without `--ongoing`.
 
 ### Adding a research note
 

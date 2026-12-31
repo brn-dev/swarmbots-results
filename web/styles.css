@@ -113,6 +113,7 @@ th {text-align:left; font-weight:600; font-size:13px}
 .pending {background:#f2f3f4; border-radius:6px; color:#5d676e; text-align:center; font-size:12px; height:48px}
 .missing {color:var(--slate)}
 #scores.sweep .tile {min-height:64px}
+#scores.sweep .pending {height:64px}
 #finding {border-top:1px solid var(--line); margin-top:18px; padding-top:14px; font-size:14px}
 #finding p {margin:5px 0 9px; color:#3e5659; max-width:90ch}
 #finding a {font-weight:600;font-size:13px}
@@ -425,8 +426,7 @@ footer {gap:10px 18px; padding:22px 0 36px; flex-wrap:wrap}
   #training-metric button {white-space:nowrap; flex:auto}
   #training-metric:not([hidden]) + #step {margin-left:auto}
   #scores.sweep .tile {padding-inline:0}
-  #scores.sweep th {overflow-wrap:anywhere}
-  #scores.sweep :is(tbody,thead) th:first-child {width:24%}
+  #scores.sweep th {overflow-wrap:anywhere; text-wrap:balance}
   #training-metric button {padding-inline:6px}
   .chart-head {gap:6px;flex-wrap:wrap}
   #finding {font-size:13px}

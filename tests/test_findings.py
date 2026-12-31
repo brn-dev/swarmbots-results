@@ -53,7 +53,7 @@ class FindingsTests(unittest.TestCase):
 
     def test_isolation_separates_methods_and_hides_fully_pending_groups(self) -> None:
         rows = []
-        for variant, value in (("mat_ind__shared", 34), ("mat_ind", 21), ("tmasac", None)):
+        for variant, value in (("mat_ind__shared", 34), ("mat_ind", 21), ("tmasac", None), ("tmasac__shared", None)):
             for model in ("2.5M NOP0.75M", "5M-2L NOP1M"):
                 runs = [] if value is None else [{"scores": {"deterministic": {"default": [1.0, value]}}}]
                 rows.append(dict(model=model, variant=variant, gamma=0.99, cells={"-0.003": runs}))
@@ -67,9 +67,15 @@ class FindingsTests(unittest.TestCase):
         self.assertNotIn("TMASAC", table)
         rows[-1]["cells"]["-0.003"].append({"scores": {"deterministic": {"default": [1.0, 0]}}})
         table = isolation_rows(study)
-        self.assertIn("TMASAC", table)
+        self.assertIn("TMASAC · shared encoder", table)
+        self.assertNotIn("TMASAC · separate encoders", table)
         self.assertEqual(table.count("Pending"), 1)
         self.assertIn(">0.00% <small>(1 of 3 seeds)", table)
+        rows[-3]["cells"]["-0.003"].append({"scores": {"deterministic": {"default": [1.0, 94]}}})
+        table = isolation_rows(study)
+        self.assertIn("TMASAC · separate encoders", table)
+        self.assertEqual(table.count("<tbody>"), 4)
+        self.assertIn(">94.00% <small>(1 of 3 seeds)", table)
 
     def test_action_sampling_uses_net_paired_gains_and_all_trials(self) -> None:
         runs = [

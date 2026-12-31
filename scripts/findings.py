@@ -55,7 +55,8 @@ def isolation_rows(study: Record) -> str:
     labels = {
         "mat_ind__shared": "MAT-IND · shared encoder",
         "mat_ind": "MAT-IND · separate encoders",
-        "tmasac": "TMASAC",
+        "tmasac": "TMASAC · separate encoders",
+        "tmasac__shared": "TMASAC · shared encoder",
     }
     sections = []
     for variant in dict.fromkeys(row["variant"] for row in study["rows"]):
